@@ -49,14 +49,13 @@ DECIMALS = 3    # Output coordinates are rounded to this number of decimals (in 
 SOLVER = {
     "mode_2d": True,            # Solve x,y only, with z fixed at antenna_height_m. More stable when the tag's height is known
     "antenna_height_m": 0.25,     # Height of the tag's antenna, in meters (regardless of UNITS). Only used when mode_2d is True
-    "warm_start": False,         # Start each solve from the last pose instead of the anchor centroid
     "max_residual_rms_m": None,  # Reject poses whose TDOA pairs disagree by more than this RMS, in meters. None = disabled
                                  # When enabled, at least 4 TDOA pairs are needed per pose (see README)
 }
 
 ################################## OUTPUT CONTROL ##################################
 LOCALIZATION_FREQUENCY = 10  # Frequency of updates in Hz
-OUTPUTS = ["console"]  # Output controllers to enable, any of: "console", "csv", "dynamic", "ros2"
+OUTPUTS = ["dynamic"]  # Output controllers to enable, any of: "console", "csv", "dynamic", "ros2"
 CSV_SAVE_INTERVAL_SECONDS = 3600  # Flush buffered localization rows at most hourly
 
 ################################## ROS 2 OUTPUT ##################################

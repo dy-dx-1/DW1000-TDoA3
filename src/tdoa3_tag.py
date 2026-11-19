@@ -106,9 +106,7 @@ class TDOA3_Tag:
         # Guessing an initial position. Will serve as starting point for subsequent optimization in .run() 
         if len(self.anchors)>=1: 
             anchor_pos = np.array( [pos_tuple for pos_tuple in self.anchors.values()] )
-            initial_pos = np.mean(anchor_pos, axis=0) # Geometric centroid of the anchors 
-            self.initial = initial_pos # TEMP TODO NOTE testing - safe anchoring of solver  
-            #self.position = (initial_pos[0], initial_pos[1], initial_pos[2])
+            self.initial = np.mean(anchor_pos, axis=0) # Geometric centroid of the anchors 
         else: 
             self.initial = (0,0,0) # If we don't have any info, try (0,0,0). NOTE todo in future: evaluate how this actually performs. If needed, shift this to on first listen when can use firmware positions of anchors to help.     
     
@@ -252,6 +250,9 @@ class TDOA3_Tag:
                     print(f"[INFO] Anchor {anchor_id} did not have a position configured in config.py, it's firmware value of {anchor_pos} will be used.")
                 self.anchors[anchor_id] = (anchor_pos[0], anchor_pos[1], anchor_pos[2]) # Firmware positions are in meters
                 self.update_ref_TOFs()
+                # Also updating centroid again 
+                anchor_pos = np.array( [pos_tuple for pos_tuple in self.anchors.values()] )
+                self.initial = np.mean(anchor_pos, axis=0) 
             self.history[anchor_id].append( {'seq': seq, 'rx': rx, 'tx': tx_ts, 'remote_data': remote_anchors} )
             self.fresh_anchors.add(anchor_id)
         return {a: list(h) for a, h in self.history.items()}
@@ -390,9 +391,12 @@ class TDOA3_Tag:
         Thin wrapper around solver.multilaterate(). Automatically updates the "position" attribute.\n
         Returns the estimated TDOA3_Pose, or None if no position could be solved.
         """
-        # Warm start: start from the last pose if enabled and there is one, otherwise from the anchor centroid
-        start = self.position if SOLVER["warm_start"] and self.position is not None else self.initial
-        pose = solver.multilaterate(tdoa_data, start, ref_anchor=ref_anchor, mode_2d=SOLVER["mode_2d"],
+        # NOTE: always starting solver at anchor centroid (which is updated when we see more anchors) 
+        # because using the last estimated position is less-safe  with potentially noisy solves. 
+        # Since TDOA systems are normally used inside the confines of the anchors, anyways the centroid is an OK approximation
+        # and from my testing (as of 19nov 2026), we don't really lose anything. 
+        # In the future, could use the last estimated position if it's taken from the ROS EKF output, but it requires setting up a subscriber here. 
+        pose = solver.multilaterate(tdoa_data, self.initial, ref_anchor=ref_anchor, mode_2d=SOLVER["mode_2d"],
                                     antenna_height_m=SOLVER["antenna_height_m"],
                                     max_residual_rms_m=SOLVER["max_residual_rms_m"])
         if pose is not None:
