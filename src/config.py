@@ -47,15 +47,17 @@ DECIMALS = 3    # Output coordinates are rounded to this number of decimals (in 
 
 ################################## SOLVER CONFIGURATION ##################################
 SOLVER = {
-    "mode_2d": True,            # Solve x,y only, with z fixed at antenna_height_m. More stable when the tag's height is known
-    "antenna_height_m": 0.25,     # Height of the tag's antenna, in meters (regardless of UNITS). Only used when mode_2d is True
+    "mode_2d": True,             # Solve x,y only, with z fixed at antenna_height_m. More stable when the tag's height is known
+    "antenna_height_m": 0.25,    # Height of the tag's antenna, in meters (regardless of UNITS). Only used when mode_2d is True
     "max_residual_rms_m": None,  # Reject poses whose TDOA pairs disagree by more than this RMS, in meters. None = disabled
                                  # When enabled, at least 4 TDOA pairs are needed per pose (see README)
+                                 # Just a minor improvement for pure TDOA testing. Not used with ROS EKF as the info is implicit to covariance.
+                                 # 2026-11-19 CALIBRATION VALUE: 0.45
 }
 
 ################################## OUTPUT CONTROL ##################################
 LOCALIZATION_FREQUENCY = 10  # Frequency of updates in Hz
-OUTPUTS = ["dynamic"]  # Output controllers to enable, any of: "console", "csv", "dynamic", "ros2"
+OUTPUTS = ["ros2", "dynamic"]  # Output controllers to enable, any of: "console", "csv", "dynamic", "ros2"
 CSV_SAVE_INTERVAL_SECONDS = 3600  # Flush buffered localization rows at most hourly
 
 ################################## ROS 2 OUTPUT ##################################
@@ -65,3 +67,11 @@ ROS2 = {
     "topic": "/mobile_manip/sensors/uwb/pose",  # Absolute topic name of the published geometry_msgs/PoseWithCovarianceStamped
     "frame_id": "map",                          # Frame of the anchor coordinates
 }
+
+################################## VERIFICATIONS ##################################
+assert isinstance(TAG_ID, int) 
+assert UNITS in ["m", "cm", "mm"] 
+assert all(choice in ["ros2", "dynamic", "csv", "console"] for choice in OUTPUTS)
+if SOLVER["max_residual_rms_m"] is not None: 
+    # RMS gate shouldn't be used with ROS EKF as the "bad solve" information will be represented in the covariance
+    assert "ros2" not in OUTPUTS 
