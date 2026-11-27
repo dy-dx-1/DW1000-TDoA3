@@ -16,7 +16,17 @@ SPI_CS  = 0   # SPI chip select for the DW1000 connection
 # All anchors you use MUST have a position defined either in their firmware OR on here. 
     # The code will prioritise position information defined here, if it isn't present, it will use the firmware definition of the anchor
 # Positions in ANCHORS are always in meters, matching firmware positions.
-ANCHORS = {}
+ANCHORS = {
+    0: (-1.482, -2.771, 2.737),
+    1: (-1.454, 2.829, 1.908),
+    2: (2.689, 9.408, 1.268),
+    3: (7.852, 4.481, 2.054),
+    4: (7.887, 0.505, 2.29),
+    5: (7.777, -3.364, 2.14),
+    6: (2.41, -4.38, 2.3),
+    7: (3.765, 6.231, 2.195),
+    8: (-1.473, 6.343, 2.75),
+    9: (-1.177, 9.418, 2.26)}
 """
 MIST = {1: (4.736, 2.194, 1.213), 
            2: (1.373, 5.520, 2.190), 
@@ -56,8 +66,8 @@ SOLVER = {
 }
 
 ################################## OUTPUT CONTROL ##################################
-LOCALIZATION_FREQUENCY = 10  # Frequency of updates in Hz
-OUTPUTS = ["console"]  # Output controllers to enable, any of: "console", "csv", "dynamic", "ros2"
+LOCALIZATION_FREQUENCY = 20  # Frequency of updates in Hz, stationnary max: 20Hz 
+OUTPUTS = ["ros2", "dynamic"]  # Output controllers to enable, any of: "console", "csv", "dynamic", "ros2"
 CSV_SAVE_INTERVAL_SECONDS = 3600  # Flush buffered localization rows at most hourly
 
 ################################## ROS 2 OUTPUT ##################################
