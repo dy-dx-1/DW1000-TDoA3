@@ -8,11 +8,11 @@ from pose import TDOA3_Pose
 SPEED_OF_LIGHT = 299_702_547 # m/s
 MIN_PAIRS = 3           # Minimum TDOA pairs to attempt a solve (enough for both 2D and 3D)
 MIN_PAIRS_RMS_GATE = 4  # Minimum TDOA pairs when the max_residual_rms_m gate is enabled, so there are always redundant pairs
-HUBER_F_SCALE_M = 0.7   # Residual size [m] above which huber starts capping a pair's influence. To be tuned more in the future
+HUBER_F_SCALE_M = 0.7   # Residual size [m] above which huber starts capping a pair's influence. Can be tuned more in the future
 
 # Noise model used for the covariance. Not user-configurable: the user gets a covariance without having to model uncertainty.
 TDOA_SIGMA_M = 0.06      # Calibrated at ETS on 12nov 2026. Std dev of one TDOA pair's range difference [m]
-PAIR_CORRELATION = 0.34   # Every pair reuses the reference anchor's packet, so any two pairs share half their noise
+PAIR_CORRELATION = 0.34  # Every pair reuses the reference anchor's packet, so any two pairs share ~half their noise
                          # when the tag's rx timestamp noise dominates
 
 

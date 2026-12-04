@@ -1,6 +1,6 @@
 """
 Result types shared by the tag loop, the solver and the outputs.
-Pure module (numpy only) so it can be imported without the DW1000/spidev stack.
+Can be imported without the DW1000/spidev stack.
 """
 from dataclasses import dataclass, field
 import numpy as np
