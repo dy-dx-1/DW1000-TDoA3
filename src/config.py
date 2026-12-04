@@ -53,7 +53,7 @@ ETS = {
 # All internal computations and anchor positions are in meters. 
 # UNITS applies to console, CSV, and dynamic output ONLY. ROS remains in meters. 
 UNITS    = "m"  # Any of: "m", "cm", "mm"
-DECIMALS = 3    # Output coordinates are rounded to this number of decimals (in UNITS), 0 for whole numbers
+DECIMALS = 3    # Output coordinates are rounded to this number of decimals (in UNITS), 0 for whole numbers (doesn't apply to ROS or dynamic output)
 
 ################################## SOLVER CONFIGURATION ##################################
 SOLVER = {
@@ -68,6 +68,7 @@ SOLVER = {
 ################################## OUTPUT CONTROL ##################################
 LOCALIZATION_FREQUENCY = 20       # Update frequency in Hz, stationnary max: 20Hz 
 OUTPUTS = ["ros2", "dynamic"]     # Output controllers to enable, any of: "console", "csv", "dynamic", "ros2"
+                                  # Enabling "ros2" and "dynamic" at the same time will send the raw AND ROS EKF output to dynamic as tag_id and tag_id*100 respectively
 CSV_SAVE_INTERVAL_SECONDS = 3600  # Flush buffered localization rows at most hourly
 
 ################################## ROS 2 OUTPUT ##################################
