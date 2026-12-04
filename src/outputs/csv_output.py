@@ -4,7 +4,7 @@ import os
 import random
 import time
 from datetime import datetime
-from config import LOCALIZATION_FREQUENCY, CSV_SAVE_INTERVAL_SECONDS
+from config import LOCALIZATION_FREQUENCY
 from pose import CycleUpdate
 from units import position_from_meters, covariance_from_meters
 from outputs.base import OutputController
@@ -22,8 +22,9 @@ CSV_HEADER = (
     "cov_yy",
     "cov_xy",
 )
-MAX_FILE_SUFFIX = 100  # Existing files are never appended to: a new one gets a random _<0..MAX_FILE_SUFFIX> suffix
 
+MAX_FILE_SUFFIX = 100  # Existing files are never appended to: a new one gets a random _<0..MAX_FILE_SUFFIX> suffix
+CSV_SAVE_INTERVAL_SECONDS = 3600  # Flush buffered localization rows at most hourly
 
 def new_csv_filename(base:str)->str:
     """
