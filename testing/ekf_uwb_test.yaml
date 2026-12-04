@@ -1,7 +1,7 @@
 # Minimal robot_localization EKF for testing the ROS 2 output: fuses the UWB x,y only.
 # With no other input, the filter behaves as a constant-velocity model.
-#   ros2 run robot_localization ekf_node --ros-args --params-file testing/ekf_uwb_test.yaml
-# Output: /odometry/filtered (nav_msgs/Odometry)
+#   ros2 run robot_localization ekf_node --ros-args -r __ns:=/mobile_manip --params-file testing/ekf_uwb_test.yaml
+# Output: /mobile_manip/odometry/filtered (nav_msgs/Odometry), the same topic as the robot's EKF (ROS2["ekf_topic"] in src/config.py)
 /**:
   ros__parameters:
     frequency: 30.0

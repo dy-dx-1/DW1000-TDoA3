@@ -76,6 +76,8 @@ ROS2 = {
     "node_name": "uwb_tdoa3_tag",
     "topic": "/mobile_manip/sensors/uwb/pose",  # Absolute topic name of the published geometry_msgs/PoseWithCovarianceStamped
     "frame_id": "map",                          # Frame of the anchor coordinates
+    "ekf_topic": "/mobile_manip/odometry/filtered",  # EKF output (nav_msgs/Odometry) forwarded to "dynamic" when both
+                                                     # "ros2" and "dynamic" are enabled
 }
 
 ################################## VERIFICATIONS ##################################
