@@ -37,7 +37,7 @@ class DynamicDisplayController(OutputController):
             def forward(msg: Odometry):
                 filtered_pos = msg.pose.pose.position
                 position = position_in_units((filtered_pos.x, filtered_pos.y, filtered_pos.z)) # EKF output is in meters
-                packet = struct.pack("<ifff", self.tag_id*100, *position)
+                packet = struct.pack("<ifff", self.tag_id, *position)
                 self._socket.sendto(packet, self.destination)
 
             self._owns_context = not rclpy.ok()
@@ -48,7 +48,7 @@ class DynamicDisplayController(OutputController):
             # Queue depth 1: we only spin once per localization cycle, slower than the EKF publishes (e.g. 50 Hz),
             # so a deeper queue would make us forward old messages. Only the latest one matters for the display
             self._node.create_subscription(Odometry, ROS2["ekf_topic"], forward, 1)
-            print(f"[INFO] Forwarding EKF output ({ROS2['ekf_topic']}) to {UDP_HOST}:{UDP_PORT} as tag {self.tag_id*100}")
+            print(f"[INFO] Forwarding EKF output ({ROS2['ekf_topic']}) to {UDP_HOST}:{UDP_PORT} as tag {self.tag_id}")
 
     def publish(self, update: CycleUpdate) -> None:
         if self._node is not None:
@@ -56,11 +56,12 @@ class DynamicDisplayController(OutputController):
             if rclpy.ok():
                 rclpy.spin_once(self._node, timeout_sec=0.0)
 
-        if update.pose is None:
-            return
+        else: 
+            if update.pose is None:
+                return
 
-        packet = struct.pack("<ifff", self.tag_id, *position_in_units(update.pose.position))
-        self._socket.sendto(packet, self.destination)
+            packet = struct.pack("<ifff", self.tag_id, *position_in_units(update.pose.position))
+            self._socket.sendto(packet, self.destination)
 
     def close(self) -> None:
         try:
