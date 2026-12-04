@@ -80,3 +80,9 @@ As of december 2026, these are some potential future improvements that can be ma
   - Rewrite in C++ for faster compute  
   - Don't use `time.sleep()`, instead check with `time.monotonic()` to keep intervals constant
 - Improve anchor calibration (calibration of solver parameters showed it can be improved, specifically {3,4,8} in A2230 at ETS)  
+  - December 2026, A2230 with anchors 3, 4, 5, 7 and 9 off (NLOS from the machines being moved): a surveyed stationary run (`testing/calibrate_tdoa_sigma.py --true-position`) at (0, 0) showed:
+    - Pairs among anchors 0, 1 and 8 are clean (~5-6 cm noise), but anchor 8 has a steady +0.26 m offset relative to anchor 0: check its surveyed position and antenna delay.
+    - Pairs with anchor 6 are very noisy (0.34-0.51 m) despite LOS, likely reflections off the machines. Anchor 2 is noisy too (0.14-0.48 m, the robot body blocks it).
+    - Anchors 0, 1 and 8 are on the same line (x ≈ -1.47), so x only comes from anchors 6 and 2: 13% of the poses were more than 1 m off, mostly in x.
+    - The pair biases changed between runs, so they come from the environment (NLOS) and a fixed per-anchor correction would not hold.
+  - Once the anchors are restored and re-surveyed, recalibrate `TDOA_SIGMA_M` and `PAIR_CORRELATION` (see [Calibration](docs/calibration.md)). Until then, the ROS output publishes at least 20 cm std (40 cm for 3-pair solves), see `src/outputs/ros2_output.py`.
