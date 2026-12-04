@@ -58,7 +58,7 @@ DECIMALS = 3    # Output coordinates are rounded to this number of decimals (in 
 ################################## SOLVER CONFIGURATION ##################################
 SOLVER = {
     "mode_2d": True,             # Solve x,y only, with z fixed at antenna_height_m. More stable when the tag's height is known
-    "antenna_height_m": 0.25,    # Height of the tag's antenna, in meters (regardless of UNITS). Only used when mode_2d is True
+    "antenna_height_m": 0.203,   # Height of the tag's antenna, in meters (regardless of UNITS). Only used when mode_2d is True
     "max_residual_rms_m": None,  # Reject poses whose TDOA pairs disagree by more than this RMS, in meters. None = disabled
                                  # When enabled, at least 4 TDOA pairs are needed per pose (see README)
                                  # Just a minor improvement for pure TDOA testing. Not used with ROS EKF as the info is implicit to covariance.
@@ -66,7 +66,7 @@ SOLVER = {
 }
 
 ################################## OUTPUT CONTROL ##################################
-LOCALIZATION_FREQUENCY = 20       # Update frequency in Hz, stationnary max: 20Hz 
+LOCALIZATION_FREQUENCY = 10       # Update frequency in Hz, stationnary max: 20Hz 
 OUTPUTS = ["ros2", "dynamic"]     # Output controllers to enable, any of: "console", "csv", "dynamic", "ros2"
                                   # Enabling "ros2" and "dynamic" at the same time will send the raw AND ROS EKF output to dynamic as tag_id and tag_id*100 respectively
 
@@ -76,7 +76,7 @@ ROS2 = {
     "node_name": "uwb_tdoa3_tag",
     "topic": "/mobile_manip/sensors/uwb/pose",  # Absolute topic name of the published geometry_msgs/PoseWithCovarianceStamped
     "frame_id": "map",                          # Frame of the anchor coordinates
-    "ekf_topic": "/mobile_manip/odometry/filtered",  # EKF output (nav_msgs/Odometry) forwarded to "dynamic" when both
+    "ekf_topic": "/mobile_manip/sensors/fused_odometry",  # EKF output (nav_msgs/Odometry) forwarded to "dynamic" when both
                                                      # "ros2" and "dynamic" are enabled
 }
 
