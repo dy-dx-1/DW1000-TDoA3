@@ -3,6 +3,9 @@ An implementation of Bitcraze's TDoA3 positioning algorithm for a DW1000-based t
 
 This README has the following sections:
 1. [Usage](#usage)
+    1. [Outputs](#outputs)
+    2. [Solver settings](#solver-settings)
+    3. [ROS 2 output](#ros-2-output)
 2. [Theoretical principles](#theoretical-principles)
     1. [A primer on TDoA](#a-primer-on-tdoa)
     2. [Bitcraze's TDoA3](#bitcrazes-tdoa3)
@@ -15,26 +18,58 @@ This README has the following sections:
 2. Set relevant parameters in `config.py`
 3. Run `main.py`
 
-Localization results can be saved by adding `"csv"` to `OUTPUTS` in `config.py`.
-The program appends timestamp, known-anchor count, aggregated-data size,
-processed-pair count, and estimated position coordinates to
-`tdoa3_tag_<id>.csv` in the working directory. Aggregated-data size is the
-number of anchor entries in that run's `aggregated_data` dictionary.
-Rows are flushed hourly by default. `CSV_SAVE_INTERVAL_SECONDS` is the only
-buffering parameter: it sets both the maximum elapsed time between writes and
-the derived row limit (`LOCALIZATION_FREQUENCY * CSV_SAVE_INTERVAL_SECONDS`),
-rounded up. The row limit bounds memory if localization iterations run faster
-than their configured rate. Pending rows are also flushed when the run loop
-exits due to a Python exception or the tag context manager closes.
+### Outputs
+`OUTPUTS` in `config.py` selects where each cycle's result goes. Any combination of the following is allowed:
+- `"console"`: prints the number of TDoA pairs and the position.
+- `"csv"`: saves every cycle to a CSV file (see below).
+- `"dynamic"`: sends positions over UDP to `utils/dynamic_MIST.py` for live display. When `"ros2"` is also enabled, the EKF output (`/odometry/filtered`) is forwarded too, as tag `TAG_ID*100`.
+- `"ros2"`: publishes poses with covariance for a ROS 2 EKF (see [ROS 2 output](#ros-2-output)).
 
-At the default 1 Hz rate and 3600-second interval, at most 3600 results are
-buffered. A result row contains a timestamp, three counts, and three coordinates;
-on a typical 64-bit CPython build this is roughly 300-400 bytes of Python object
-memory, or about 1-1.5 MiB for 3600 rows (plus small list/allocator overhead).
-This is an estimate rather than a platform-independent guarantee. To reduce
-buffer RAM or limit data loss on an unclean Python exit, lower
-`CSV_SAVE_INTERVAL_SECONDS`; increasing it reduces SD-card writes but increases
-both the buffer and the amount of unsaved data.
+Each run of the `"csv"` output writes a new file, `tag_<id>.csv`, in the working directory (`tag_<id>_<n>.csv` if that file already exists, so previous runs are never appended to). Each row holds the timestamp, the known-anchor count, the aggregated-data size (number of anchor entries in that cycle's `aggregated_data`), the processed-pair count, the position, the reference anchor and the covariance entries `cov_xx`, `cov_yy`, `cov_xy`. Positions are in `UNITS` rounded to `DECIMALS`, and covariances are in `UNITS`² with 4 significant digits. Pose columns are blank for cycles without a solved position.
+
+Rows are buffered and written every `CSV_SAVE_INTERVAL_SECONDS` (3600 s, set in `src/outputs/csv_output.py`), or once `LOCALIZATION_FREQUENCY * CSV_SAVE_INTERVAL_SECONDS` rows are buffered, and when the tag's context manager closes. A row takes roughly 400 bytes of Python memory, so the default interval buffers about 30 MB at 20 Hz. Lower `CSV_SAVE_INTERVAL_SECONDS` to reduce RAM use and the data lost on an unclean exit; raise it to reduce SD-card writes.
+
+### Solver settings
+`SOLVER` in `config.py` controls the position solve:
+- `mode_2d`: solves x and y only, with z fixed at `antenna_height_m` (in meters). This is more stable when the tag's height is known.
+- `max_residual_rms_m`: rejects poses whose TDoA pairs disagree by more than this RMS, in meters (`None` disables it). The RMS is the typical mismatch between the measured pairs and the solved position; high values mean no single position explains all pairs (outlier pair, NLOS, wrong solution).
+    - To set it, record a stationary run, look at the typical RMS, and set the threshold a few times above it. Too low a value drops good poses. See `TUNING_RMS_NOTES.md` for an example (0.45 m chosen from a 60 s stationary run).
+    - Enabling it requires at least 4 pairs per pose (instead of 3), so fewer poses come out with sparse anchor coverage.
+    - It cannot be combined with `"ros2"`: bad cycles already get an inflated covariance there (see [Position uncertainty](#position-uncertainty)), which lets the EKF weigh them down instead of losing them.
+
+### ROS 2 output
+The `"ros2"` output publishes every solved position as a `geometry_msgs/msg/PoseWithCovarianceStamped`, for instance for `robot_localization`'s EKF. It is optional: ROS is only imported when `"ros2"` is in `OUTPUTS`.
+
+#### Setup
+Tested with ROS 2 **Jazzy** on **Ubuntu 24.04** (Jetson, Python 3.12).
+1. Install ROS 2 Jazzy following the [official instructions](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html). `ros-jazzy-ros-base` is enough on a headless computer. Also install `python3-venv`, and `ros-jazzy-robot-localization` to run the test EKF.
+2. Create the venv on top of ROS, so that `rclpy` (installed by apt, not pip) is visible inside it:
+```bash
+source /opt/ros/jazzy/setup.bash
+python3 -m venv --system-site-packages .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+3. Add `"ros2"` to `OUTPUTS` and run `main.py` from a terminal where `/opt/ros/jazzy/setup.bash` was sourced. Otherwise, startup fails with a message saying `rclpy` could not be imported.
+
+#### Message
+`ROS2` in `config.py` sets the node name, the topic (`/mobile_manip/sensors/uwb/pose` by default) and the `frame_id` (`map` by default, the frame of the anchor coordinates).
+- **Position:** in meters, as expected by ROS, regardless of `UNITS` and `DECIMALS`. In 2D mode, z is `antenna_height_m`.
+- **Orientation:** not measured, set to the identity quaternion.
+- **Covariance:** the solver's covariance (see [Position uncertainty](#position-uncertainty)) for the solved axes (x, y in 2D; x, y, z in 3D), with each variance floored at (5 cm)² so the EKF never trusts UWB more than that. The unmeasured axes get a variance of 1000 m² (unknown).
+- **Timestamp:** the host time at which the position was solved. A pose therefore describes where the tag was up to one listening window (`1/LOCALIZATION_FREQUENCY` s) plus processing time before its stamp, which is printed at startup. With `robot_localization`'s default `smooth_lagged_data: false`, late measurements are applied to the current state anyway, so stamping with the packets' reception times would change almost nothing. Switch to reception times if `smooth_lagged_data` is enabled, or if bags need accurate UWB timing relative to other sensors.
+- Cycles without a solved position publish nothing. A warning is printed when publishing pauses, and a message when it resumes.
+
+The output assumes that the anchor coordinate frame is `map` and that the UWB antenna is at `base_link` (no lever arm or static transform).
+
+#### Testing with an EKF
+`testing/ekf_uwb_test.yaml` runs a minimal `robot_localization` EKF that fuses only the UWB x, y, which makes it a constant-velocity filter:
+```bash
+ros2 run robot_localization ekf_node --ros-args --params-file testing/ekf_uwb_test.yaml
+```
+Its output is `/odometry/filtered`. Use `ros2 topic hz` / `ros2 topic echo` on the pose topic to check the rate, stamp, frame and covariance. A high rate of rejected poses (`pose0_rejection_threshold`) means the covariance is too small for the actual errors (see [Position uncertainty](#position-uncertainty)).
+
+Recordings made with `TDOA3_Tag.save_runs()` can be replayed through any output, including ROS, without hardware: `SyntheticTag(path, realtime_period_s=..., id=TAG_ID)` from `src/tdoa3_tag_synthetic.py` runs the real tag's code on the recorded batches. Set `realtime_period_s` to the recording's window length (1 for the `*_1s_raw_datas.pkl` files), so the EKF receives the poses at the recorded pace.
 ## Theoretical principles 
 ### A primer on TDoA
 TDoA stands for _Time Difference of Arrival_. TDoA positioning systems are geometrically grounded by the fact that hyperbolas (and, by extension, hyperboloids) are defined by the set of points $P$ for which the absolute difference in distances to two fixed points, called the _foci_ $F_1$ and $F_2$, is constant: $|PF_{1}-PF_{2}|=2a$.
@@ -99,7 +134,7 @@ Since propagation time is proportional to distance, this measurement constrains 
 
 All internal computations and anchor positions are in meters. `UNITS` (`"m"`, `"cm"` or `"mm"`) sets the position units for console, CSV, and dynamic outputs, and covariance units for CSV. Console/CSV coordinates are rounded to `DECIMALS` decimals; dynamic output retains full precision. ROS 2 positions and covariance remain in meters and m², as expected by ROS. Firmware anchor positions are always in meters.
 #### Instantiating the tag
-Create a `TDOA3_Tag` with the tag ID and, optionally, the DW1000 SPI bus and chip-select values (both default to 0). Use it as a context manager (`with TDOA3_Tag(...) as tag:`) so the radio is closed when the block exits.
+Create a `TDOA3_Tag` with the tag ID and, optionally, the DW1000 SPI bus and chip-select values (both default to 0), the anchor positions in meters (default: `ANCHORS`) and the output names (default: `OUTPUTS`). Use it as a context manager (`with TDOA3_Tag(...) as tag:`) so the outputs and the radio are closed when the block exits.
 
 At initialization, the class copies the configured `ANCHORS` and creates its working state:
 - `history` keeps a bounded deque of recent messages per anchor (`HISTORY` messages), while `fresh_anchors` tracks which anchors sent a message in the latest batch. These are used by the aggregation and processing steps below.
@@ -117,8 +152,9 @@ The `TDOA3_Tag` class is the main coordinator and is used to derive the differen
     - Relevant function: `TDOA3_Tag.aggregate_raw_pkts()`
 3. Processes the raw data into TDoA measurements for anchor pairs in a list: `[(TDOA, anchor_1_pos, anchor_2_pos), ...]`
     - Relevant function: `TDOA3_Tag.process_anchor_data()`
-4. ***TODO*** - to complete with EKF / multilateration process 
-5. Prints and/or saves the resulting position 
+4. Solves the position and its covariance from the TDoA measurements, as a `TDOA3_Pose` (or `None` if no position could be solved)
+    - Relevant functions: `TDOA3_Tag.multilaterate()`, `solver.multilaterate()`
+5. Sends a `CycleUpdate` (timestamp, counts and the `TDOA3_Pose`) to every output in `OUTPUTS`
 ##### Data aggregation step: `TDOA3_Tag.aggregate_raw_pkts()`
 This function takes a list of received raw packets, `[(raw_packet, local_rx_time), ...]`, and creates a dictionary of relevant data for each anchor.
 
@@ -142,7 +178,7 @@ The extracted information is added to the internal `self.history` dictionary, sh
 We also add the IDs of anchors heard in the current batch to the internal set `self.fresh_anchors`, which is refreshed on each call of `aggregate_raw_pkts()`. This lets us keep older anchor data while tracking which anchors transmitted recently.
 
 ##### Data processing step: `TDOA3_Tag.process_anchor_data()` and `TDOA3_Tag._tdoa_from_ref()`
-The processing step converts the aggregated messages into TDoA measurements paired with the positions of the anchors involved. `process_anchor_data()` tries each anchor that sent a message in the latest batch as the reference anchor, using `_tdoa_from_ref()` to build measurements from it. It returns the set of measurements from the reference that produced the most valid pairs; if none can be formed, the result is an empty list.
+The processing step converts the aggregated messages into TDoA measurements paired with the positions of the anchors involved. `process_anchor_data()` tries each anchor that sent a message in the latest batch as the reference anchor, using `_tdoa_from_ref()` to build measurements from it. It returns the set of measurements from the reference that produced the most valid pairs, along with that reference anchor's ID; if none can be formed, the result is an empty list and `None`.
 
 Choosing a reference anchor gives a compact set of independent measurements. With three anchors A, B, and C, let $t_A$, $t_B$, and $t_C$ denote the tag's reception times for their messages. We can use the two differences relative to A: $\Delta t_{AB}=t_A-t_B$ and $\Delta t_{AC}=t_A-t_C$. The third pair adds no independent information because $\Delta t_{BC}=t_B-t_C=\Delta t_{AC}-\Delta t_{AB}$. In general, $n$ anchors provide at most $n-1$ independent pairwise differences; all other pairs can be expressed as combinations of those. The code tries each recently heard anchor as the reference and keeps the one that yields the most valid measurements.
 
@@ -157,3 +193,19 @@ For each surviving pair, the reference anchor's reported reception time and meas
 The timestamps have finite widths and can wrap around. `wrap_diff()` computes a difference modulo the counter range, but by itself cannot distinguish aliases if the true 32-bit transmit-time difference spans more than half that range. `unwrap_delta()` resolves this ambiguity by selecting the modular alias of $\Delta TX$ closest to the independent estimate $\Delta RX/\alpha$. The function rejects measurements whose absolute TDoA exceeds the geometric time of flight between the anchors, since that would imply a path-length difference greater than the distance between them.
 
 Each accepted result is converted from DW1000 clock ticks to seconds and returned as `(TDoA, reference_anchor_position, remote_anchor_position)`.
+
+##### Position solve: `solver.multilaterate()`
+The position is the one that best explains all TDoA measurements, found by nonlinear least squares from the centroid of the anchors. A Huber loss limits the influence of an outlier pair. At least 3 pairs are needed (4 with `max_residual_rms_m`), and the pose is rejected if the solve fails, gives a non-finite result, or its covariance cannot be computed (degenerate anchor geometry).
+
+##### Position uncertainty
+Every solved pose comes with a covariance: the expected position error, in m². It is computed automatically each cycle, without settings, and is what the EKF uses to decide how much to trust each UWB pose.
+1. **Geometry:** how much each pair's range difference changes when the position moves (the Jacobian of the residuals). Pairs whose hyperbolas cross at shallow angles constrain the position poorly.
+2. **Pair noise:** each pair's range difference has a standard deviation `TDOA_SIGMA_M`. All pairs reuse the reference anchor's packet, so their noise is partly shared, with correlation `PAIR_CORRELATION`.
+3. **Position noise:** the pair noise is propagated through the unweighted least-squares solve, with the matching "sandwich" formula $(J^TJ)^{-1}J^TRJ(J^TJ)^{-1}$.
+4. **Bad-cycle inflation:** when the pairs disagree more than `TDOA_SIGMA_M` predicts during a cycle, the covariance is scaled up by that ratio (never down).
+
+The covariance is therefore not a fixed number: it grows near the edges of the anchor setup, with fewer pairs, and on noisy cycles, which is when the EKF should trust UWB less.
+
+`TDOA_SIGMA_M` and `PAIR_CORRELATION` are constants in `src/solver.py`. `TDOA_SIGMA_M` (0.06 m) was calibrated on a stationary recording with `testing/calibrate_tdoa_sigma.py`. Recalibrate it for a new anchor layout or environment, or if the EKF often rejects UWB poses.
+
+Biases, such as non-line-of-sight paths or anchor antenna-delay errors, are not noise and are not represented in the covariance.
