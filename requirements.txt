@@ -1,5 +1,6 @@
-dw1000-spi==0.2.0
-numpy==2.5.4
-scipy==1.18.1
-spidev==3.8
-pyyaml
+# Reqs tested from py 3.10 (doody's, december 2026) to 3.14 
+dw1000-spi~=0.2.0
+numpy>=1.23.5,<2.5.0
+scipy~=1.14.0
+spidev~=3.8
+pyyaml # for ROS 
