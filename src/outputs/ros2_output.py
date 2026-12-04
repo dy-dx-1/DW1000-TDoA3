@@ -11,26 +11,36 @@ from config import ROS2
 from pose import CycleUpdate, TDOA3_Pose
 from outputs.base import OutputController
 
-MIN_VARIANCE_M2 = 0.05**2  # Floor on the x/y(/z) variance, so the EKF never trusts UWB more than ~5 cm std, even when the
-                           # solver reports less (e.g. per anchor biases are not part of the solver's covariance)
+MIN_VARIANCE_M2 = 0.20**2  # Floor on the x/y(/z) variance, so the EKF never trusts UWB more than ~20 cm std, even when the
+                           # solver reports less. The solver's covariance only models LOS noise (~5 cm): NLOS and per
+                           # anchor biases are not in it, and in practice they make errors of tens of cm
+LOW_REDUNDANCY_INFLATION = 4.0  # Variance factor (std x2) for poses with at most one pair more than the unknowns
+                                # (3 pairs in 2D, 4 in 3D). With so few spare pairs, a biased pair barely shows in the
+                                # residuals, so the solver's bad-cycle inflation can't catch it
 UNUSED_VARIANCE = 1e3      # Variance of the axes we don't measure (roll, pitch, yaw, and z in 2D). Large = unknown,
                            # 0 would mean perfectly known
 QUEUE_DEPTH = 10           # Publisher history depth (ROS default)
 
 
-def build_covariance_array(pose:TDOA3_Pose)->list[float]:
+def build_covariance_array(pose:TDOA3_Pose, n_pairs:int)->list[float]:
     """
     Builds the 36 float row-major covariance of a PoseWithCovarianceStamped (order x, y, z, rot_x, rot_y, rot_z) in m².
     - Solved block (x,y in 2D, x,y,z in 3D): the solver's covariance, with its diagonal floored at MIN_VARIANCE_M2.
       Raising the diagonal keeps the matrix positive definite, so no other correction is needed.
+      The whole block is then scaled by LOW_REDUNDANCY_INFLATION if n_pairs (TDOA pairs used in the solve) is at most
+      one more than the number of solved axes.
     - Other axes: UNUSED_VARIANCE on the diagonal, no cross terms.
     """
     n = 2 if pose.mode_2d else 3
+    scale = LOW_REDUNDANCY_INFLATION if n_pairs - n <= 1 else 1.0
     covariance = [0.0] * 36
     for i in range(n):
         for j in range(n):
             covariance[6*i + j] = float(pose.covariance[i, j])
         covariance[7*i] = max(covariance[7*i], MIN_VARIANCE_M2)
+    for i in range(n):
+        for j in range(n):
+            covariance[6*i + j] *= scale
     for i in range(n, 6):
         covariance[7*i] = UNUSED_VARIANCE
     return covariance
@@ -75,7 +85,7 @@ class Ros2OutputController(OutputController):
         msg.pose.pose.position.y = pose.y
         msg.pose.pose.position.z = pose.z
         msg.pose.pose.orientation.w = 1.0 # Identity quaternion, orientation must still be a valid quaternion
-        msg.pose.covariance = build_covariance_array(pose)
+        msg.pose.covariance = build_covariance_array(pose, update.n_pairs)
         self._publisher.publish(msg)
 
     def close(self) -> None:
