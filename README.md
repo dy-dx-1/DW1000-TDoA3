@@ -22,7 +22,7 @@ This README has the following sections:
 `OUTPUTS` in `config.py` controls where each localization update result's is sent. Any combination of the following is allowed:
 - `"console"`: prints the number of TDoA pairs and the position to the terminal.
 - `"csv"`: saves every cycle to a CSV file (see below).
-- `"dynamic"`: sends positions over UDP to `utils/dynamic_MIST.py` for live display. When `"ros2"` is also enabled, the EKF output (`/odometry/filtered`) is forwarded too, as tag `TAG_ID*100`.
+- `"dynamic"`: sends positions over UDP to `utils/dynamic_MIST.py` for live display. When `"ros2"` is also enabled, the EKF output (`ROS2["ekf_topic"]`, `/mobile_manip/odometry/filtered` by default) is forwarded too, in `UNITS`, as tag `TAG_ID*100`.
 - `"ros2"`: publishes poses with covariance for a ROS 2 EKF (see [ROS 2 output](#ros-2-output)).
 
 Each run of the `"csv"` output writes a new file, `tag_<id>.csv`, in the working directory (`tag_<id>_<n>.csv` if that file already exists, so previous runs are never appended to). Each row holds the timestamp, the known-anchor count, the aggregated-data size (number of anchor entries in that cycle's `aggregated_data`), the processed-pair count, the position, the reference anchor and the covariance entries `cov_xx`, `cov_yy`, `cov_xy`. Positions are in `UNITS` rounded to `DECIMALS`, and covariances are in `UNITS`² with 4 significant digits. Pose columns are blank for cycles without a solved position.
@@ -43,7 +43,7 @@ The `"ros2"` output publishes every solved position as a `geometry_msgs/msg/Pose
 - Requires  `source /opt/ros/jazzy/setup.bash` before running the code 
 
 #### ROS 2 message
-`ROS2` in `config.py` sets the node name, the topic (`/mobile_manip/sensors/uwb/pose` by default) and the `frame_id` (`map` by default, the frame of the anchor coordinates).
+`ROS2` in `config.py` sets the node name, the topic (`/mobile_manip/sensors/uwb/pose` by default), the `frame_id` (`map` by default, the frame of the anchor coordinates) and the EKF output topic forwarded by the `"dynamic"` output.
 - **Position:** in meters, as expected by ROS, regardless of `UNITS` and `DECIMALS`. In 2D mode, z is `antenna_height_m`.
 - **Orientation:** not measured, set to the identity quaternion.
 - **Covariance:** the solver's covariance (see [Position uncertainty](#position-uncertainty)) for the solved axes (x, y in 2D; x, y, z in 3D), with each variance floored at (5 cm)² so the EKF never trusts UWB more than that. The unmeasured axes get a variance of 1000 m² (unknown).
@@ -55,9 +55,9 @@ The output assumes that the anchor coordinate frame is `map` and that the UWB an
 #### Constant velocity EKF for testing
 `testing/ekf_uwb_test.yaml` runs a minimal `robot_localization` EKF that fuses only the UWB x, y, which makes it a constant-velocity filter:
 ```bash
-ros2 run robot_localization ekf_node --ros-args --params-file testing/ekf_uwb_test.yaml
+ros2 run robot_localization ekf_node --ros-args -r __ns:=/mobile_manip --params-file testing/ekf_uwb_test.yaml
 ```
-Its output is `/odometry/filtered`. Use `ros2 topic hz` / `ros2 topic echo` on the pose topic to check the rate, stamp, frame and covariance. A high rate of rejected poses (`pose0_rejection_threshold`) means the covariance is too small for the actual errors (see [Position uncertainty](#position-uncertainty)).
+The `/mobile_manip` namespace makes its output `/mobile_manip/odometry/filtered`, the same topic as the robot's EKF, so the `"dynamic"` output displays it without changing `ROS2["ekf_topic"]`. Use `ros2 topic hz` / `ros2 topic echo` on the pose topic to check the rate, stamp, frame and covariance. A high rate of rejected poses (`pose0_rejection_threshold`) means the covariance is too small for the actual errors (see [Position uncertainty](#position-uncertainty)).
 
 Recordings made with `TDOA3_Tag.save_runs()` can be replayed through any output, including ROS, without hardware: `SyntheticTag(path, realtime_period_s=..., id=TAG_ID)` from `src/tdoa3_tag_synthetic.py` runs the real tag's code on the recorded batches. Set `realtime_period_s` to the recording's window length, so the EKF receives the poses at the recorded pace.
 ## Theoretical principles 
@@ -190,12 +190,12 @@ The position is the one that best explains all TDoA measurements, found by nonli
 ##### Position uncertainty
 Every solved pose comes with a covariance: the expected position error, in m². It is computed automatically each cycle and is what the EKF uses to decide how much to trust each UWB pose.
 1. **Geometry:** how much each pair's range difference changes when the position moves (the Jacobian of the residuals). Pairs whose hyperbolas cross at shallow angles constrain the position poorly.
-2. **Pair noise:** each pair's range difference has a standard deviation `TDOA_SIGMA_M`. All pairs reuse the reference anchor's packet, so their noise is partly shared, with correlation `PAIR_CORRELATION`.
+2. **Pair noise:** each pair's range difference has a standard deviation `TDOA_SIGMA_M`. All pairs reuse the reference anchor's packet, so their noise is partly shared, with correlation `PAIR_CORRELATION`. It would be 0.5 if only the tag's reception timestamps were noisy; the anchors' own timestamp and time-of-flight noise lowers it.
 3. **Position noise:** the pair noise is propagated through the unweighted least-squares solve, with the matching "sandwich" formula $(J^TJ)^{-1}J^TRJ(J^TJ)^{-1}$.
 4. **Bad-cycle inflation:** when the pairs disagree more than `TDOA_SIGMA_M` predicts during a cycle, the covariance is scaled up by that ratio (never down).
 
 The covariance is therefore not a fixed number: it grows near the edges of the anchor setup, with fewer pairs, and on noisy cycles, which is when the EKF should trust UWB less.
 
-`TDOA_SIGMA_M` and `PAIR_CORRELATION` are constants in `src/solver.py`. `TDOA_SIGMA_M` (0.06 m) was calibrated on a stationary recording with `testing/calibrate_tdoa_sigma.py`. Recalibrate it for a new anchor layout or environment, or if the EKF often rejects UWB poses.
+`TDOA_SIGMA_M` and `PAIR_CORRELATION` are constants in `src/solver.py`, calibrated on stationary recordings with `testing/calibrate_tdoa_sigma.py`: `TDOA_SIGMA_M` = 0.06 m (November 2026) and `PAIR_CORRELATION` = 0.34 (December 2026). Recalibrate them for a new anchor layout or environment, or if the EKF often rejects UWB poses.
 
 Biases, such as non-line-of-sight paths or anchor antenna-delay errors, are not noise and are not represented in the covariance.
