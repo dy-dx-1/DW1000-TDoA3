@@ -92,6 +92,7 @@ As of december 2026, these are some potential future improvements that can be ma
   - Huber f scale: raised from 0.7 to 1.0 m in December 2026 (0.4 gave more wild poses on the robot). The comparison used separate drives; replaying one recording (`SyntheticTag`) at each value would confirm it
 - Decide on if adding a warm start with the EKF 
   - Warm start not used currently as dangerous with noisy positions and doesn't bring enough to make up for it. In future, could add a ROS subscriber to the EKF and use that position as warm start, but don't know if it's worth it, anyways TDOA3 is really destined for in-bounds use!
+  - December 2026 simulation (inside the anchors, per-anchor biases, 0-10% NLOS pairs): starting from a position 20 cm off the truth instead of the centroid gave the same median error and no better 95th percentile. It only removed rare (~0.3%) solves more than 5 m off, which the EKF gate already rejects. The errors come from the measurements, not from convergence. Not worth it for in-bounds use, and it couples the solve to the EKF (an EKF that drifts could pull the UWB along)
 - Currently, processing takes long enough that we miss packets & the real output rate is lower than the set one. Could do either/combinations of: 
   - Keep radio listening during solves to avoid missing packets 
   - Rewrite in C++ for faster compute  
