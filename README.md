@@ -35,6 +35,14 @@ pip install -r requirements.txt
 ```
 3. Add `"ros2"` to `OUTPUTS`, set the topic and frame in `ROS2` in `config.py`, and run `src/main.py` from a terminal where `/opt/ros/jazzy/setup.bash` was sourced.
 
+#### On the A2230 Doody's
+- The robots must start pointing along X (the `map` frame's x axis).
+- When testing, if the EKF was started without the UWB running, the drift accumulated until the UWB is turned on can be reset in the EKF, so the heading hasn't drifted. This requires putting the robot at (0, 0), pointing along X:
+```bash
+ros2 topic pub --once /mobile_manip/set_pose geometry_msgs/msg/PoseWithCovarianceStamped "{header: {frame_id: map}, pose: {pose: {position: {x: 0.0, y: 0.0}, orientation: {z: 0.0, w: 1.0}}, covariance: [0.25,0,0,0,0,0, 0,0.25,0,0,0,0, 0,0,1e-6,0,0,0, 0,0,0,1e-6,0,0, 0,0,0,0,1e-6,0, 0,0,0,0,0,0.01]}}"
+```
+- Why: the A2230 EKF never measures heading directly. Wheel odometry and the T265 only give speeds and turn rate, and UWB only gives x, y. The heading is the sum of the turn rates, and it is only corrected by combining UWB positions with motion. While the robot is still, turning in place or without UWB, it drifts. A wrong heading turns the measured speeds the wrong way, so they disagree with the UWB poses (a weak correction) until the heading is corrected. The EKF starts with a large heading variance, but it is still best to start from a known heading: a linearized EKF converges poorly from a large heading error.
+
 ## Other scripts
 Run them from the repository root, in the same virtual environment.
 
