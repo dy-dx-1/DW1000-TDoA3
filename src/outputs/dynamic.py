@@ -8,7 +8,7 @@ import struct
 from outputs.base import OutputController
 from pose import CycleUpdate
 from units import position_in_units
-from config import OUTPUTS, ROS2
+from config import OUTPUTS, ROS2, SOLVER
 
 UDP_HOST = "127.0.0.1"
 UDP_PORT = 5005
@@ -36,7 +36,11 @@ class DynamicDisplayController(OutputController):
 
             def forward(msg: Odometry):
                 filtered_pos = msg.pose.pose.position
-                position = position_in_units((filtered_pos.x, filtered_pos.y, filtered_pos.z)) # EKF output is in meters
+                if SOLVER["mode_2d"]: 
+                    # The antenna height is fixed, this just retrieves it cleanly if not configed in EKF 
+                    position = position_in_units((filtered_pos.x, filtered_pos.y, SOLVER["antenna_height_m"]))
+                else:
+                    position = position_in_units((filtered_pos.x, filtered_pos.y, filtered_pos.z)) # EKF output is in meters
                 packet = struct.pack("<ifff", self.tag_id, *position)
                 self._socket.sendto(packet, self.destination)
 
