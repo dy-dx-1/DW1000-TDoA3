@@ -12,7 +12,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 3. Set relevant parameters in `src/config.py`: the tag's ID and SPI connection, the anchor positions (in meters), the solver settings, the localization frequency and the outputs.
-4. Run `src/main.py`
+4. Run `src/main.py` (or `src/synthetic_main.py` to replay a recording without hardware, see [Recordings and the synthetic tag](#recordings-and-the-synthetic-tag))
 
 ### Outputs
 `OUTPUTS` in `config.py` controls where each localization result is sent. Any combination is allowed:
@@ -62,14 +62,22 @@ ros2 run robot_localization ekf_node --ros-args -r __ns:=/mobile_manip -r odomet
 
 ### Recordings and the synthetic tag
 Raw anchor packets can be recorded once and replayed without hardware, through the real tag's code and any output:
-1. Record with the tag: `TDOA3_Tag.save_runs(n)` saves `n` listening windows to `<n>_<window length>_raw_datas.pkl`.
-2. Replay anywhere with `SyntheticTag` (`src/tdoa3_tag_synthetic.py`), for example in `src/main.py`:
-```python
-from tdoa3_tag_synthetic import SyntheticTag
-with SyntheticTag("600_0.05_raw_datas.pkl", realtime_period_s=0.05, id=TAG_ID) as tag:
-    tag.run()
-```
-`realtime_period_s` replays at the recording's pace (use the window length from the file name); leave it out to replay as fast as possible. Recordings made by `calibrate_tdoa_sigma.py` can be replayed the same way.
+1. Record with the tag: in `src/main.py`, replace `tag.run()` with `tag.save_runs(n)`. It saves `n` listening windows to `<n>_<frequency>_raw_datas.pkl`, with `LOCALIZATION_FREQUENCY` rounded to an integer in Hz: for example `600_10_raw_datas.pkl` for 60 s at 10 Hz (see the docstring of `src/main.py`).
+2. Replay anywhere with `src/synthetic_main.py`, which runs a `SyntheticTag` (`src/tdoa3_tag_synthetic.py`) instead of the real tag. Set these at the top of the file:
+    - `RECORDING_PATH`: the `.pkl` recording.
+    - `RECORDING_FREQUENCY_HZ`: the frequency from the file name, to replay at the recorded pace. `None` replays as fast as possible.
+    - `REPLAY_OUTPUTS`: the outputs to replay to, `OUTPUTS` from `config.py` by default.
+
+Recordings made by `calibrate_tdoa_sigma.py` (`calibration_<date>_<frequency>.pkl`) can be replayed the same way.
+
+## How it works
+`src/main.py` starts a `TDOA3_Tag` (`src/synthetic_main.py` a `SyntheticTag` replaying a recording), whose `run()` loop listens to the anchors, computes a position every cycle and sends it to the selected outputs:
+
+![Application overview: entry points, the localization loop and the outputs](docs/images/architecture.svg)
+
+Each cycle turns the raw anchor packets into TDoA pairs for the solver (details in [Code implementation](docs/code_implementation.md#main-localization-loop)):
+
+![TDoA3 computation pipeline: listen, aggregate per anchor, process into TDoA pairs](docs/images/tdoa3_pipeline.svg)
 
 ## Documentation
 - [Theoretical principles](docs/theoretical_principles.md): TDoA and Bitcraze's TDoA3 algorithm.
