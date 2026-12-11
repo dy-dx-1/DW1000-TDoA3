@@ -15,8 +15,8 @@ class SyntheticTag(TDOA3_Tag):
 
     ARGS:
     - path: .pkl recording, a list of batches of [(raw_packet, local_rx_time), ...]
-    - realtime_period_s: Wait this long before each batch to replay at the recording's pace (e.g. 1 for the
-                         1 s batches of *_1s_raw_datas.pkl). None replays as fast as possible.
+    - realtime_period_s: Wait this long before each batch to replay at the recording's pace (e.g. 0.1 for the
+                         10 Hz batches of *_10_raw_datas.pkl). None replays as fast as possible.
     - Other arguments are the same as TDOA3_Tag (bus and cs are ignored)
     """
     def __init__(self, path:str, realtime_period_s:float|None=None, **kwargs):

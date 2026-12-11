@@ -6,7 +6,7 @@ Keep the tag perfectly still during the recording. Uses ANCHORS, UNITS and SOLVE
 
 USAGE (from the repo root):
 - Record for 60 s on the tag's computer, then analyse:  python testing/calibrate_tdoa_sigma.py
-- Re-analyse a previous recording (works anywhere):     python testing/calibrate_tdoa_sigma.py --pkl calibration_<date>.pkl
+- Re-analyse a previous recording (works anywhere):     python testing/calibrate_tdoa_sigma.py --pkl calibration_<date>_<Hz>.pkl
 - If the tag sits on a surveyed point, give it (in meters) so biases are measured against the truth:
                                                         python testing/calibrate_tdoa_sigma.py --true-position 3.5 3.0 0.8
 
@@ -34,7 +34,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 import solver
-from config import SOLVER
+from config import SOLVER, LOCALIZATION_FREQUENCY
 from solver import SPEED_OF_LIGHT
 
 MIN_SAMPLES_PER_PAIR = 10  # Anchor pairs seen fewer times are left out of the pooled estimate
@@ -204,7 +204,7 @@ def main():
     path = args.pkl
     if path is None:
         batches = record(args.duration)
-        path = f"calibration_{datetime.now():%Y%m%d-%H%M%S}.pkl"
+        path = f"calibration_{datetime.now():%Y%m%d-%H%M%S}_{round(LOCALIZATION_FREQUENCY)}.pkl"  # Same <Hz> naming as save_runs()
         with open(path, "wb") as file:
             pickle.dump(batches, file)
         print(f"[INFO] Recording saved to {path} (re-analyse it with --pkl)")

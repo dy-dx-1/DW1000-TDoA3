@@ -215,14 +215,15 @@ class TDOA3_Tag:
 
     def save_runs(self, runs_to_save:int): 
         """
-        For synthetic testing: saves raw RX data recorded for runs_to_save intervals of RECORDING_DURATION seconds. 
+        For synthetic testing: saves raw RX data recorded for runs_to_save intervals of RECORDING_DURATION seconds,
+        to <runs_to_save>_<LOCALIZATION_FREQUENCY rounded to int>_raw_datas.pkl (e.g. 600_10_raw_datas.pkl).
         """
         saver = [] # list of lists of raw data to save
         while True: 
             saver.append(self.listen())
             if len(saver)==runs_to_save: 
                 import pickle 
-                with open(f"{runs_to_save}_{RECORDING_DURATION}_raw_datas.pkl", "wb") as file:
+                with open(f"{runs_to_save}_{round(LOCALIZATION_FREQUENCY)}_raw_datas.pkl", "wb") as file:
                     pickle.dump(saver, file)
                 print(f"SAVED {len(saver)} ITEMS IN SAVER LIST. {type(saver[0])=}")
                 return 

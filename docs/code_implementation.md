@@ -48,7 +48,7 @@ ros2 run robot_localization ekf_node --ros-args -r __ns:=/mobile_manip -r odomet
 ```
 The `/mobile_manip` namespace and the `odometry/filtered` remap make its output `/mobile_manip/sensors/fused_odometry`, the same topic as the robot's EKF, so the `"dynamic"` output displays it without changing `ROS2["ekf_topic"]`. Use `ros2 topic hz` / `ros2 topic echo` on the pose topic to check the rate, stamp, frame and covariance. A high rate of rejected poses (`pose0_rejection_threshold`) means the covariance is too small for the actual errors (see [Position uncertainty](#position-uncertainty)).
 
-Recordings made with `TDOA3_Tag.save_runs()` can be replayed through any output, including ROS, without hardware: `SyntheticTag(path, realtime_period_s=..., id=TAG_ID)` from `src/tdoa3_tag_synthetic.py` runs the real tag's code on the recorded batches. Set `realtime_period_s` to the recording's window length, so the EKF receives the poses at the recorded pace.
+Recordings made with `TDOA3_Tag.save_runs()` can be replayed through any output, including ROS, without hardware: `src/synthetic_main.py` runs a `SyntheticTag` (`src/tdoa3_tag_synthetic.py`), which runs the real tag's code on the recorded batches. Set `RECORDING_FREQUENCY_HZ` to the recording's frequency (from its file name), so the EKF receives the poses at the recorded pace.
 
 ## Instantiating the tag
 Create a `TDOA3_Tag` with the tag ID and, optionally, the DW1000 SPI bus and chip-select values (both default to 0), the anchor positions in meters (default: `ANCHORS`) and the output names (default: `OUTPUTS`). Use it as a context manager (`with TDOA3_Tag(...) as tag:`) so the outputs and the radio are closed when the block exits.
