@@ -18,7 +18,7 @@ class DynamicDisplayController(OutputController):
     Sends the latest position update in configured UNITS to a UDP socket for use with utils/dynamic_MIST.py.
     Coordinates are not rounded to DECIMALS.
 
-    If ROS output was also enabled in config, we also send the output of the EKF (ROS2["ekf_topic"], as tag_id*100).
+    If ROS output was also enabled in config, we send the output of the EKF (ROS2["ekf_topic"]) instead of the raw pose, as tag_id.
     """
     def __init__(self, tag_id):
         self.tag_id = tag_id

@@ -19,7 +19,7 @@ All internal computations and anchor positions are in meters. `UNITS` (`"m"`, `"
 `OUTPUTS` in `config.py` controls where each localization update result's is sent. Any combination of the following is allowed:
 - `"console"`: prints the number of TDoA pairs and the position to the terminal.
 - `"csv"`: saves every cycle to a CSV file (see below).
-- `"dynamic"`: sends positions over UDP to `utils/dynamic_MIST.py` for live display. When `"ros2"` is also enabled, the EKF output (`ROS2["ekf_topic"]`, `/mobile_manip/sensors/fused_odometry` by default) is forwarded too, in `UNITS`, as tag `TAG_ID*100`.
+- `"dynamic"`: sends positions over UDP to `utils/dynamic_MIST.py` for live display. When `"ros2"` is also enabled, only the EKF output (`ROS2["ekf_topic"]`, `/mobile_manip/sensors/fused_odometry` by default) is sent, in `UNITS`, as tag `TAG_ID`: the raw UWB positions are too noisy to be worth displaying next to it.
 - `"ros2"`: publishes poses with covariance for a ROS 2 EKF (see [ROS 2 output](#ros-2-output)).
 
 Each run of the `"csv"` output writes a new file, `tag_<id>.csv`, in the working directory (`tag_<id>_<n>.csv` if that file already exists, so previous runs are never appended to). Each row holds the timestamp, the known-anchor count, the aggregated-data size (number of anchor entries in that cycle's `aggregated_data`), the processed-pair count, the position, the reference anchor and the covariance entries `cov_xx`, `cov_yy`, `cov_xy`. Positions are in `UNITS` rounded to `DECIMALS`, and covariances are in `UNITS`² with 4 significant digits. Pose columns are blank for cycles without a solved position.

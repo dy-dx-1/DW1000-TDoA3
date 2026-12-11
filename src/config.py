@@ -68,7 +68,7 @@ SOLVER = {
 ################################## OUTPUT CONTROL ##################################
 LOCALIZATION_FREQUENCY = 10       # Update frequency in Hz, stationnary max: 20Hz 
 OUTPUTS = ["ros2", "dynamic"]     # Output controllers to enable, any of: "console", "csv", "dynamic", "ros2"
-                                  # Enabling "ros2" and "dynamic" at the same time will send the raw AND ROS EKF output to dynamic as tag_id and tag_id*100 respectively
+                                  # Enabling "ros2" and "dynamic" at the same time will send only the ROS EKF output (not the raw UWB pose) to dynamic, as tag_id
 
 ################################## ROS 2 OUTPUT ##################################
 # Only used when "ros2" is in OUTPUTS. Needs a ROS 2 install (see README)

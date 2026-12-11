@@ -18,7 +18,7 @@ pip install -r requirements.txt
 `OUTPUTS` in `config.py` controls where each localization result is sent. Any combination is allowed:
 - `"console"`: prints the position to the terminal.
 - `"csv"`: saves every cycle to a new `tag_<id>.csv` file in the working directory.
-- `"dynamic"`: sends positions over UDP to `utils/dynamic_MIST.py` for live display.
+- `"dynamic"`: sends positions over UDP to `utils/dynamic_MIST.py` for live display. With `"ros2"` also enabled, it sends the EKF-filtered position instead of the raw UWB position.
 - `"ros2"`: publishes poses with covariance for a ROS 2 EKF.
 
 Positions are in `UNITS` (`"m"`, `"cm"` or `"mm"`), except for ROS 2, which is always in meters.
