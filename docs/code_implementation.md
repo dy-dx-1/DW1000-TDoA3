@@ -112,7 +112,7 @@ The timestamps have finite widths and can wrap around. `wrap_diff()` computes a 
 Each accepted result is converted from DW1000 clock ticks to seconds and returned as `(TDoA, reference_anchor_position, remote_anchor_position)`.
 
 ### Position solve: `solver.multilaterate()`
-The position is the one that best explains all TDoA measurements, found by nonlinear least squares from the centroid of the anchors. A Huber loss limits the influence of an outlier pair. At least 3 pairs are needed (4 with `max_residual_rms_m`), and the pose is rejected if the solve fails, gives a non-finite result, or its covariance cannot be computed (degenerate anchor geometry).
+The position is the one that best explains all TDoA measurements, found by nonlinear least squares from the centroid of the anchors. A Huber loss (`HUBER_F_SCALE_M` = 1 m in `src/solver.py`) limits the influence of a pair with a very large residual. It is set above the normal pair errors (up to ~0.4 m with anchor biases): lower values made the solver converge to wrong positions more often, and the EKF's gate already rejects outlier poses. At least 3 pairs are needed (4 with `max_residual_rms_m`), and the pose is rejected if the solve fails, gives a non-finite result, or its covariance cannot be computed (degenerate anchor geometry).
 
 ### Position uncertainty
 Every solved pose comes with a covariance: the expected position error, in m². It is computed automatically each cycle and is what the EKF uses to decide how much to trust each UWB pose.

@@ -88,7 +88,8 @@ Each cycle turns the raw anchor packets into TDoA pairs for the solver (details 
 ## Future improvements 
 As of december 2026, these are some potential future improvements that can be made: 
 - More in depth calibration of process/solve parameters: 
-  - alpha, f scale, .... TODO 
+  - alpha, .... TODO 
+  - Huber f scale: raised from 0.7 to 1.0 m in December 2026 (0.4 gave more wild poses on the robot). The comparison used separate drives; replaying one recording (`SyntheticTag`) at each value would confirm it
 - Decide on if adding a warm start with the EKF 
   - Warm start not used currently as dangerous with noisy positions and doesn't bring enough to make up for it. In future, could add a ROS subscriber to the EKF and use that position as warm start, but don't know if it's worth it, anyways TDOA3 is really destined for in-bounds use!
 - Currently, processing takes long enough that we miss packets & the real output rate is lower than the set one. Could do either/combinations of: 
