@@ -145,7 +145,7 @@
   <text x="750" y="300" class="b">For each remote anchor in ref's newest msg</text>
   <text x="750" y="320" class="t"><tspan fill="#059669">✓</tspan> The report includes a ToF (<tspan class="m">hasDistance</tspan>)</text>
   <text x="750" y="338" class="t"><tspan fill="#059669">✓</tspan> The tag heard the same remote msg (seq)</text>
-  <text x="750" y="356" class="t"><tspan fill="#059669">✓</tspan> ToF matches the anchor layout (±0.3 m)</text>
+  <text x="750" y="356" class="t"><tspan fill="#059669">✓</tspan> ToF matches the anchor layout (±1 m)</text>
 
   <line x1="895" y1="368" x2="895" y2="382" class="line" marker-end="url(#arr)"/>
 

@@ -20,6 +20,10 @@ SEQ_MASK = 0x7F    # TDoA3 seq is 7 bits
 MAX_ALPHA_ERROR_PPM = 150           # Guard against large alpha coefficients 
 MAX_ALPHA_MEDIAN_DEVIATION_PPM = 10 # Guard against large alpha changes through time 
 ALPHA_HISTORY = 8                   # How many alphas we keep in the history for the guard comparison
+                                    # (Dec 2026 stationary recording: the alpha guards never triggered, at any setting tried)
+TOF_TOLERANCE_M = 1.0               # Max gap between an anchor-to-anchor TOF report and the surveyed distance. Was 0.3 m:
+                                    # with the current anchor offsets (up to ~0.9 m apart), that dropped valid pairs.
+                                    # 1.0 m gave 97.6% of cycles with a pose instead of 93.1%, and fewer poses >1 m off
 
 # ANTENNA DELAY FOR ANCHORS FROM BC FIRMWARE - USED FOR TOF VALIDATION
 ANTENNA_OFFSET_M = 154.6
@@ -152,8 +156,7 @@ class TDOA3_Tag:
         """
         Compares the reported TOF, including the firmware antenna delay, with the geometric anchor-to-anchor TOF.
         """
-        tolerance_m = 0.3
-        tolerance_ticks = tolerance_m / (SPEED_OF_LIGHT * DW1000_TIME_UNIT)
+        tolerance_ticks = TOF_TOLERANCE_M / (SPEED_OF_LIGHT * DW1000_TIME_UNIT)
         expected_tof = self.TOF_ref_anchors[a1][a2] + ANTENNA_DELAY_TICKS
         return abs(z_tof - expected_tof) <= tolerance_ticks
     

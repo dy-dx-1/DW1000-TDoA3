@@ -102,5 +102,9 @@ As of december 2026, these are some potential future improvements that can be ma
     - Pairs among anchors 0, 1 and 8 are clean (~5-6 cm noise), but anchor 8 has a steady +0.26 m offset relative to anchor 0: check its surveyed position and antenna delay.
     - Pairs with anchor 6 are very noisy (0.34-0.51 m) despite LOS, likely reflections off the machines. Anchor 2 is noisy too (0.14-0.48 m, the robot body blocks it).
     - Anchors 0, 1 and 8 are on the same line (x ≈ -1.47), so x only comes from anchors 6 and 2: 13% of the poses were more than 1 m off, mostly in x.
-    - The pair biases changed between runs, so they come from the environment (NLOS) and a fixed per-anchor correction would not hold.
-  - Once the anchors are restored and re-surveyed, recalibrate `TDOA_SIGMA_M` and `PAIR_CORRELATION` (see [Calibration](docs/calibration.md)). Until then, the ROS output publishes at least 20 cm std (40 cm for 3-pair solves), see `src/outputs/ros2_output.py`.
+    - The biases of the noisy anchors (6, 2) changed between runs (NLOS).
+  - December 11 2026, same point (0, 0), anchors 3, 4, 5 back on (7 and 9 never heard), tag still partly blocked by the robot body, 5 min recording:
+    - The solved position sits at about (-0.26, +0.11) m instead of (0, 0), with a 0.34 / 0.26 m std in x / y.
+    - The pair biases (0.44 m RMS) are mostly a fixed offset per anchor (0.12 m RMS left after fitting one per anchor). Relative offsets: 6 +0.52, 3 +0.39, 4 +0.05, 8 -0.03, 5 -0.07, 2 -0.19, 0 -0.27, 1 -0.40 m. The clean anchors repeat the previous run (8 vs 0: +0.24 vs +0.26 m), so these look like anchor position or antenna delay errors rather than NLOS. A per-anchor correction is possible, but needs a check at a second point.
+    - Anchor 3 is very noisy (~0.5 m pair noise).
+  - Once the anchors are restored and re-surveyed, recalibrate `TDOA_SIGMA_M` and `PAIR_CORRELATION` (see [Calibration](docs/calibration.md)). Until then, the ROS output publishes at least 30 cm std (x1.4 for 3-pair solves), fitted on the December 11 recording, see `src/outputs/ros2_output.py`.

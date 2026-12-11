@@ -48,6 +48,21 @@ ETS = {
     7: (3.765, 6.231, 2.195),
     8: (-1.473, 6.343, 2.75),
     9: (-1.177, 9.418, 2.26)}
+
+# EXPERIMENTAL: ETS with the per-anchor range offsets of the Dec 11 2026 recording at (0, 0) absorbed (docs/calibration.md).
+# Each anchor is moved along the line from (0, 0, 0.203) by its offset, so the correction is exact at (0, 0) only:
+# < 5 cm off within ~2 m of it, up to ~0.2-0.5 m per anchor near (0, 3) to (1, 6). # 7 and 9 unchanged (never heard in the recording).
+ETS_BIAS_CORRECTED = {
+    0: (-1.382, -2.585, 2.567),
+    1: (-1.298, 2.525, 1.725),
+    2: (2.636, 9.223, 1.247),
+    3: (8.176, 4.666, 2.13),
+    4: (7.939, 0.508, 2.304),
+    5: (7.714, -3.337, 2.124),
+    6: (2.64, -4.797, 2.5),
+    7: (3.765, 6.231, 2.195),
+    8: (-1.467, 6.318, 2.74),
+    9: (-1.177, 9.418, 2.26)}
 """
 ################################## UNIT CONFIGURATION ##################################
 # All internal computations and anchor positions are in meters. 
