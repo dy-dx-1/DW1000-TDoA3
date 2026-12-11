@@ -19,7 +19,7 @@ All internal computations and anchor positions are in meters. `UNITS` (`"m"`, `"
 `OUTPUTS` in `config.py` controls where each localization update result's is sent. Any combination of the following is allowed:
 - `"console"`: prints the number of TDoA pairs and the position to the terminal.
 - `"csv"`: saves every cycle to a CSV file (see below).
-- `"dynamic"`: sends positions over UDP to `utils/dynamic_MIST.py` for live display. When `"ros2"` is also enabled, the EKF output (`ROS2["ekf_topic"]`, `/mobile_manip/odometry/filtered` by default) is forwarded too, in `UNITS`, as tag `TAG_ID*100`.
+- `"dynamic"`: sends positions over UDP to `utils/dynamic_MIST.py` for live display. When `"ros2"` is also enabled, the EKF output (`ROS2["ekf_topic"]`, `/mobile_manip/sensors/fused_odometry` by default) is forwarded too, in `UNITS`, as tag `TAG_ID*100`.
 - `"ros2"`: publishes poses with covariance for a ROS 2 EKF (see [ROS 2 output](#ros-2-output)).
 
 Each run of the `"csv"` output writes a new file, `tag_<id>.csv`, in the working directory (`tag_<id>_<n>.csv` if that file already exists, so previous runs are never appended to). Each row holds the timestamp, the known-anchor count, the aggregated-data size (number of anchor entries in that cycle's `aggregated_data`), the processed-pair count, the position, the reference anchor and the covariance entries `cov_xx`, `cov_yy`, `cov_xy`. Positions are in `UNITS` rounded to `DECIMALS`, and covariances are in `UNITS`² with 4 significant digits. Pose columns are blank for cycles without a solved position.
@@ -44,9 +44,9 @@ The output assumes that the anchor coordinate frame is `map` and that the UWB an
 ### Constant velocity EKF for testing
 `testing/ekf_uwb_test.yaml` runs a minimal `robot_localization` EKF that fuses only the UWB x, y, which makes it a constant-velocity filter:
 ```bash
-ros2 run robot_localization ekf_node --ros-args -r __ns:=/mobile_manip --params-file testing/ekf_uwb_test.yaml
+ros2 run robot_localization ekf_node --ros-args -r __ns:=/mobile_manip -r odometry/filtered:=sensors/fused_odometry --params-file testing/ekf_uwb_test.yaml
 ```
-The `/mobile_manip` namespace makes its output `/mobile_manip/odometry/filtered`, the same topic as the robot's EKF, so the `"dynamic"` output displays it without changing `ROS2["ekf_topic"]`. Use `ros2 topic hz` / `ros2 topic echo` on the pose topic to check the rate, stamp, frame and covariance. A high rate of rejected poses (`pose0_rejection_threshold`) means the covariance is too small for the actual errors (see [Position uncertainty](#position-uncertainty)).
+The `/mobile_manip` namespace and the `odometry/filtered` remap make its output `/mobile_manip/sensors/fused_odometry`, the same topic as the robot's EKF, so the `"dynamic"` output displays it without changing `ROS2["ekf_topic"]`. Use `ros2 topic hz` / `ros2 topic echo` on the pose topic to check the rate, stamp, frame and covariance. A high rate of rejected poses (`pose0_rejection_threshold`) means the covariance is too small for the actual errors (see [Position uncertainty](#position-uncertainty)).
 
 Recordings made with `TDOA3_Tag.save_runs()` can be replayed through any output, including ROS, without hardware: `SyntheticTag(path, realtime_period_s=..., id=TAG_ID)` from `src/tdoa3_tag_synthetic.py` runs the real tag's code on the recorded batches. Set `realtime_period_s` to the recording's window length, so the EKF receives the poses at the recorded pace.
 

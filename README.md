@@ -46,7 +46,7 @@ Standalone UWB tools for DW1000 and Bitcraze setups, described in [`utils/README
 ### `testing/`
 - `ekf_uwb_test.yaml`: a minimal constant-velocity `robot_localization` EKF that fuses only the UWB poses, to test the `"ros2"` output (see [Code implementation](docs/code_implementation.md#constant-velocity-ekf-for-testing)):
 ```bash
-ros2 run robot_localization ekf_node --ros-args -r __ns:=/mobile_manip --params-file testing/ekf_uwb_test.yaml
+ros2 run robot_localization ekf_node --ros-args -r __ns:=/mobile_manip -r odometry/filtered:=sensors/fused_odometry --params-file testing/ekf_uwb_test.yaml
 ```
 - `calibrate_tdoa_sigma.py`: records 60 s with the tag kept still (or loads a recording with `--pkl`) and reports the solver's noise parameters (see [Calibration](docs/calibration.md)). Run `python testing/calibrate_tdoa_sigma.py --help` for its options.
 - `check_stationnary_std_dev.py`: runs the tag until Ctrl-C and prints the per-axis standard deviation of the positions, for a quick stationary precision check.
