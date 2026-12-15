@@ -16,14 +16,14 @@ from solver import SPEED_OF_LIGHT
 RECORDING_DURATION = 1/LOCALIZATION_FREQUENCY # How long we listen before generating an update
 HISTORY = 8        # How many messages we record per anchor before overwritting them. Testing showed lag to be up to 4 messages.
 SEQ_MASK = 0x7F    # TDoA3 seq is 7 bits
-# NOTE: TODO empirical tuning of these parameters in the future
+
 MAX_ALPHA_ERROR_PPM = 150           # Guard against large alpha coefficients 
 MAX_ALPHA_MEDIAN_DEVIATION_PPM = 10 # Guard against large alpha changes through time 
 ALPHA_HISTORY = 8                   # How many alphas we keep in the history for the guard comparison
-                                    # (Dec 2026 stationary recording: the alpha guards never triggered, at any setting tried)
-TOF_TOLERANCE_M = 1.0               # Max gap between an anchor-to-anchor TOF report and the surveyed distance. Was 0.3 m:
-                                    # with the current anchor offsets (up to ~0.9 m apart), that dropped valid pairs.
-                                    # 1.0 m gave 97.6% of cycles with a pose instead of 93.1%, and fewer poses >1 m off
+                                    # (Dec 2026 stationary testing showed the alpha guards never triggered, at any setting tried, so they don't really matter)
+TOF_TOLERANCE_M = 1.0               # Max gap between an anchor-to-anchor TOF report and the surveyed distance. 
+                                    # Calibrated in december 2026, with the current anchor offsets (up to ~0.9 m apart),
+                                    # 1.0 m gave 97.6% of cycles with a pose and fewer poses >1 m off vs other settings (ex: 93.1% @0.3m )
 
 # ANTENNA DELAY FOR ANCHORS FROM BC FIRMWARE - USED FOR TOF VALIDATION
 ANTENNA_OFFSET_M = 154.6
@@ -110,9 +110,9 @@ class TDOA3_Tag:
         # Guessing an initial position. Will serve as starting point for subsequent optimization in .run() 
         if len(self.anchors)>=1: 
             anchor_pos = np.array( [pos_tuple for pos_tuple in self.anchors.values()] )
-            self.initial = np.mean(anchor_pos, axis=0) # Geometric centroid of the anchors 
+            self.initial = np.mean(anchor_pos, axis=0) # Geometric centroid of the anchors, TDOA3 is supposed to be used in-anchor bounds 
         else: 
-            self.initial = (0,0,0) # If we don't have any info, try (0,0,0). NOTE todo in future: evaluate how this actually performs. If needed, shift this to on first listen when can use firmware positions of anchors to help.     
+            self.initial = (0,0,0) # If we don't have any info, try (0,0,0).    
     
     def __enter__(self):
         return self 
@@ -205,7 +205,7 @@ class TDOA3_Tag:
     def listen(self)->list[tuple]|None:
         """
         Gathers raw packets from the anchors for RECORDING_DURATION seconds.
-        RETURNS: [(raw_packet, local_rx_time), ...]. Never None for the real tag (a synthetic tag returns None when out of data).
+        RETURNS: [(raw_packet, local_rx_time), ...]. 
         """
         raw_data = []
         t1 = time.perf_counter()
@@ -400,8 +400,7 @@ class TDOA3_Tag:
         # NOTE: always starting solver at anchor centroid (which is updated when we see more anchors) 
         # because using the last estimated position is less-safe  with potentially noisy solves. 
         # Since TDOA systems are normally used inside the confines of the anchors, anyways the centroid is an OK approximation
-        # and from my testing (as of 19nov 2026), we don't really lose anything. 
-        # In the future, could use the last estimated position if it's taken from the ROS EKF output, but it requires setting up a subscriber here. 
+        # and from my testing (as of 19nov 2026), we don't lose anything. 
         pose = solver.multilaterate(tdoa_data, self.initial, ref_anchor=ref_anchor, mode_2d=SOLVER["mode_2d"],
                                     antenna_height_m=SOLVER["antenna_height_m"],
                                     max_residual_rms_m=SOLVER["max_residual_rms_m"])

@@ -1,7 +1,6 @@
 """
 ROS 2 output: publishes every solved pose as a geometry_msgs/PoseWithCovarianceStamped (e.g. for robot_localization's EKF).
-Only imported when "ros2" is in OUTPUTS. rclpy comes from the ROS 2 install (source /opt/ros/jazzy/setup.bash),
-not from requirements.txt.
+Only imported when "ros2" is in OUTPUTS. rclpy comes from the ROS 2 install (source /opt/ros/jazzy/setup.bash), not from requirements.txt.
 """
 import rclpy
 from rclpy.signals import SignalHandlerOptions
@@ -17,10 +16,8 @@ MIN_VARIANCE_M2 = 0.30**2  # Floor on the x/y(/z) variance, so the EKF never tru
 LOW_REDUNDANCY_INFLATION = 2.0  # Variance factor (std x1.4) for poses with at most one pair more than the unknowns
                                 # (3 pairs in 2D, 4 in 3D). With so few spare pairs, a biased pair barely shows in the
                                 # residuals, so the solver's bad-cycle inflation can't catch it
-                                # Both values fitted on a Dec 2026 stationary recording at a surveyed point: the published
-                                # std then matches the actual errors (2D NEES median 1.33, ideal 1.39; 0.2% beyond a 4 sigma gate)
-UNUSED_VARIANCE = 1e3      # Variance of the axes we don't measure (roll, pitch, yaw, and z in 2D). Large = unknown,
-                           # 0 would mean perfectly known
+                                # Both values fitted on a Dec 2026 stationary recording at a surveyed point
+UNUSED_VARIANCE = 1e3      # Variance of the axes we don't measure (roll, pitch, yaw, and z in 2D)
 QUEUE_DEPTH = 10           # Publisher history depth (ROS default)
 
 

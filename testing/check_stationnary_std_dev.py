@@ -1,4 +1,4 @@
-"""Collect stationary tag positions and report their per-axis standard deviation."""
+"""Collect stationary tag positions until CTRL-C and report their per-axis standard deviation."""
 from pathlib import Path
 import sys
 

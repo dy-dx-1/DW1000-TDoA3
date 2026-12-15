@@ -1,22 +1,20 @@
 """
-TDoA multilateration solver. Pure module (numpy/scipy only), shared by the real and synthetic tags.
+TDoA multilateration solver. Numpy/scipy only, so it can be shared by the real and synthetic tags.
 """
 import numpy as np
 import scipy.optimize
 from pose import TDOA3_Pose
 
 SPEED_OF_LIGHT = 299_702_547 # m/s
-MIN_PAIRS = 3           # Minimum TDOA pairs to attempt a solve (enough for both 2D and 3D)
-MIN_PAIRS_RMS_GATE = 4  # Minimum TDOA pairs when the max_residual_rms_m gate is enabled, so there are always redundant pairs
-HUBER_F_SCALE_M = 1.0   # Residual size [m] above which huber starts capping a pair's influence. Kept above the normal pair
-                        # errors (~0.4 m with biases, Dec 2026): smaller values gave more wild poses on the robot and in
-                        # simulation (flatter cost -> wrong minima). Outlier poses are left to the EKF's gate
+MIN_PAIRS = 3                # Minimum TDOA pairs to attempt a solve (enough for both 2D and 3D)
+MIN_PAIRS_RMS_GATE = 4       # Minimum TDOA pairs when the max_residual_rms_m gate is enabled, so there are always redundant pairs
+HUBER_F_SCALE_M = 1.0        # Residual size [m] above which huber starts capping a pair's influence. Kept above the normal pair
+                             # errors (~0.4 m with biases, Dec 2026): smaller values gave more wild poses on the robot and in
+                             # simulation (flatter cost -> wrong minima). Outlier poses are left to the EKF's or RMS gate
 
-# Noise model used for the covariance. Not user-configurable: the user gets a covariance without having to model uncertainty.
-TDOA_SIGMA_M = 0.06      # Calibrated at ETS on 12nov 2026. Std dev of one TDOA pair's range difference [m]
-PAIR_CORRELATION = 0.34  # Calibrated in December 2026 (testing/calibrate_tdoa_sigma.py, verified on two recordings).
-                         # Every pair reuses the reference anchor's packet, so pairs share part of their noise.
-
+# Noise model used for the covariance. Last calibrated dec 2026. Calibrate it with testing/calibrate_tdoa_sigma.py
+TDOA_SIGMA_M = 0.06      # Std dev of one TDOA pair's range difference [m]
+PAIR_CORRELATION = 0.34  # Every pair reuses the reference anchor's packet, so pairs share part of their noise.
 
 def multilaterate(tdoa_data:list[tuple], initial, ref_anchor:int|None=None, mode_2d:bool=False,
                   antenna_height_m:float=0.0, max_residual_rms_m:float|None=None)->TDOA3_Pose|None:

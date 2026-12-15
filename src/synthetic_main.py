@@ -16,8 +16,7 @@ REPLAY_OUTPUTS = OUTPUTS                  # Outputs to send the replayed poses t
 
 def main():
     realtime_period_s = 1 / RECORDING_FREQUENCY_HZ if RECORDING_FREQUENCY_HZ else None
-    with SyntheticTag(RECORDING_PATH, realtime_period_s=realtime_period_s,
-                      id=TAG_ID, anchors=ANCHORS, outputs=REPLAY_OUTPUTS) as tag:
+    with SyntheticTag(RECORDING_PATH, realtime_period_s=realtime_period_s, id=TAG_ID, anchors=ANCHORS, outputs=REPLAY_OUTPUTS) as tag:
         tag.run()   # Returns once every recorded window has been replayed
 
 if __name__ == "__main__":
