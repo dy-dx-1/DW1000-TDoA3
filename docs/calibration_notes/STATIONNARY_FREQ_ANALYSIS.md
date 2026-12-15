@@ -36,11 +36,11 @@ aggregated and processed per solve.
 
 ## Observations
 
-1. **Seen and aggregated counts tell you nothing about rate.** They stay at 8 at every rate because `aggregated_data_size` counts
+1. **Seen and aggregated counts say nothing about rate.** They stay at 8 at every rate because `aggregated_data_size` counts
    anchors that have any history, and the history carries over between cycles (`aggregate_raw_pkts`).
    The only step that degrades is aggregated → processed, because `_tdoa_from_ref` only builds pairs from anchors that sent a
    fresh message during the current listening window (`self.fresh_anchors`).
-2. **The tag never reaches the rate you set.** About 10–12 ms of processing runs after each listening window
+2. **The tag never reaches the set rate.** About 10–12 ms of processing runs after each listening window
    (`RECORDING_DURATION = 1/LOCALIZATION_FREQUENCY`). The radio is not listening during that time, so the share of
    time spent listening drops from about 89% at the 10 setting to about 50% at the 100 setting. Packets that arrive while it is not listening are lost.
 3. **The tag can use at most about 130–140 fresh pairs per second.** Processed pairs × actual rate is about 57 pairs/s at 10 Hz and stays around

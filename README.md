@@ -97,3 +97,4 @@ As of december 2026, these are some potential future improvements that can be ma
     - Pairs involving anchors 6 and 3 were noisy (about 0.34-0.51 m), while anchor 2 varied with 0.14-0.48 m noise, likely due to the robot body. These anchors also showed run-to-run bias change 
   - Reposition the tag and possibly recalibrate anchor positions or antenna delays.
   - Then recalibrate `TDOA_SIGMA_M` and `PAIR_CORRELATION` (see [Calibration](docs/calibration.md)). Until then, the ROS output reports at least 30 cm standard deviation (1.4x for 3-pair solves), based on the December 11 recording in `src/outputs/ros2_output.py`.
+- Evaluate if removing alpha guards in `tdoa3_tag.py`: they add conditional checks that have never triggered through my testing. I'm still debating wether to keep them. 

@@ -11,7 +11,7 @@ All internal computations and anchor positions are in meters. `UNITS` (`"m"`, `"
 `SOLVER` in `config.py` controls the position solve:
 - `mode_2d`: solves x and y only, with z fixed at `antenna_height_m` (in meters). This is more stable when the tag's height is known.
 - `max_residual_rms_m`: rejects poses whose TDoA pairs disagree by more than this RMS, in meters (`None` disables it). The RMS is the typical mismatch between the measured pairs and the solved position; high values mean no single position explains all pairs (outlier pair, NLOS, wrong solution).
-    - To set it, record a stationary run, look at the typical RMS, and set the threshold a few times above it. See [calibration.md](calibration.md#max_residual_rms_m) for the current value.
+    - To set it, record a stationary run, look at the typical RMS, and set the threshold a few times above it. See [calibration.md](calibration.md#other-solver-and-pair-parameters) for the current value.
     - Enabling it requires at least 4 pairs per pose (instead of 3), so fewer poses come out with sparse anchor coverage.
     - It cannot be combined with `"ros2"`: bad cycles already get an inflated covariance there (see [Position uncertainty](#position-uncertainty)), which lets the EKF weigh them down instead of losing them.
 

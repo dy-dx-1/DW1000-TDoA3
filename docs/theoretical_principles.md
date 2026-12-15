@@ -5,6 +5,7 @@ TDoA stands for _Time Difference of Arrival_. TDoA positioning systems are geome
 Considering pairs of anchors as foci, we can define a hyperbola of possible positions for a tag, if we know the position of the anchors and the **difference in distances to the anchors**. The advantage of this approach is that we don't need to know the tag's position in advance. We only need to measure the difference in distances to the anchors. TDoA systems achieve this by measuring differences in signal arrival times, which are **proportional** to differences in propagation distances.
 
 Traditional TDoA systems require the tag to periodically broadcast messages. Each anchor records the message's arrival time, and a central computer uses these timestamps to calculate TDoA measurements. This approach requires a tightly synchronized network of anchors, typically with nanosecond-level timing accuracy. Bitcraze's TDoA3 algorithm takes a different approach, **avoiding the need for a centralized, tightly synchronized anchor network**.
+
 ## Bitcraze's TDoA3 
 [Bitcraze's TDoA3 algorithm](https://www.bitcraze.io/documentation/repository/lps-node-firmware/master/functional-areas/tdoa_principles/) **does not require centralized anchor synchronization, or periodic broadcasts by the tag**. Instead, anchors communicate at random times _between each other_ and tags act as _pure listeners_; they receive messages but never transmit. This allows for, in theory, an **unlimited** number of tags. 
 
