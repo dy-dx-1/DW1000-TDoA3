@@ -136,8 +136,7 @@
   <text x="750" y="180" class="b">Clock ratio α (ref clock → tag clock)</text>
   <text x="750" y="200" class="t">Needs ref's 2 newest msgs, consecutive seq</text>
   <text x="750" y="218" class="t">α = δrx′ / δtx′  (tag rx gap / ref tx gap)</text>
-  <text x="750" y="236" class="s">Rejected if off by &gt; 150 ppm, or by &gt; 10 ppm</text>
-  <text x="750" y="253" class="s">from the recent median</text>
+  <text x="750" y="236" class="s">Rejected if significantly off (see tdoa3_tag.py)</text>
 
   <line x1="895" y1="262" x2="895" y2="276" class="line" marker-end="url(#arr)"/>
 

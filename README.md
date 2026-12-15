@@ -1,11 +1,11 @@
 # DW1000-TDoA3
-An implementation of Bitcraze's TDoA3 positioning algorithm for a DW1000-based tag, such as the Bitcraze Loco Positioning Deck, with Bitcraze Loco Positioning Nodes serving as anchors.
+An implementation of Bitcraze's TDoA3 positioning algorithm for a DW1000-based UWB tag, such as the Bitcraze Loco Positioning Deck, with Bitcraze Loco Positioning Nodes serving as anchors.
 
 ## Usage 
-0. You must have at least 4 anchors set up. It is [recommended](https://www.bitcraze.io/documentation/repository/lps-node-firmware/master/protocols/tdoa3_protocol/) that 5-10 anchors are in range of the tag at any point in the space.
+0. You must have at least 4 anchors set up. It's [recommended](https://www.bitcraze.io/documentation/repository/lps-node-firmware/master/protocols/tdoa3_protocol/) that 5-10 anchors are in range of the tag at any point in the space.
 1. Ensure all anchors are on the same firmware and in TDOA3 mode
    - You can use `utils/config_loco_node.py` to change their mode/position if needed 
-2. Install the requirements in a virtual environment (if using ROS 2 output, see [ROS 2](#ros-2) instead):
+2. Prepare the virtual environment (**if using ROS 2 output, see [ROS 2](#ros-2) instead**):
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -18,14 +18,15 @@ pip install -r requirements.txt
 `OUTPUTS` in `config.py` controls where each localization result is sent. Any combination is allowed:
 - `"console"`: prints the position to the terminal.
 - `"csv"`: saves every cycle to a new `tag_<id>.csv` file in the working directory.
-- `"dynamic"`: sends positions over UDP to `utils/dynamic_MIST.py` for live display. With `"ros2"` also enabled, it sends the EKF-filtered position instead of the raw UWB position.
+- `"dynamic"`: sends positions over UDP to `utils/dynamic_MIST.py` for live display. 
+  - With `"ros2"` also enabled, it sends the EKF-filtered position instead of the raw UWB position.
 - `"ros2"`: publishes poses with covariance for a ROS 2 EKF.
 
 Positions are in `UNITS` (`"m"`, `"cm"` or `"mm"`), except for ROS 2, which is always in meters.
 
 ### ROS 2
 The `"ros2"` output was tested with ROS 2 **Jazzy** on **Ubuntu 24.04**.
-1. Install ROS 2 Jazzy following the [official instructions](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html). `ros-jazzy-ros-base` is enough on a headless computer. Also install `python3-venv`, and `ros-jazzy-robot-localization` to run the test EKF.
+1. Install ROS 2 Jazzy following the [official instructions](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html). `ros-jazzy-ros-base` is enough on a headless computer. Also install `python3-venv`, and `ros-jazzy-robot-localization`.
 2. Create the virtual environment on top of ROS, so that `rclpy` (installed by apt, not pip) is visible inside it:
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -37,7 +38,7 @@ pip install -r requirements.txt
 
 #### On the A2230 Doody's
 - The robots must start pointing along X (the `map` frame's x axis).
-- When testing, if the EKF was started without the UWB running, the drift accumulated until the UWB is turned on can be reset in the EKF, so the heading hasn't drifted. This requires putting the robot at (0, 0), pointing along X:
+- When testing, if the EKF was started without the UWB running, the drift accumulated until the UWB is turned on can be reset in the EKF, so the heading hasn't drifted. This requires putting the robot at (0, 0), pointing along X and running:
 ```bash
 ros2 topic pub --once /mobile_manip/set_pose geometry_msgs/msg/PoseWithCovarianceStamped "{header: {frame_id: map}, pose: {pose: {position: {x: 0.0, y: 0.0}, orientation: {z: 0.0, w: 1.0}}, covariance: [0.25,0,0,0,0,0, 0,0.25,0,0,0,0, 0,0,1e-6,0,0,0, 0,0,0,1e-6,0,0, 0,0,0,0,1e-6,0, 0,0,0,0,0,0.01]}}"
 ```
@@ -58,10 +59,9 @@ ros2 run robot_localization ekf_node --ros-args -r __ns:=/mobile_manip -r odomet
 ```
 - `calibrate_tdoa_sigma.py`: records 60 s with the tag kept still (or loads a recording with `--pkl`) and reports the solver's noise parameters (see [Calibration](docs/calibration.md)). Run `python testing/calibrate_tdoa_sigma.py --help` for its options.
 - `check_stationnary_std_dev.py`: runs the tag until Ctrl-C and prints the per-axis standard deviation of the positions, for a quick stationary precision check.
-- `csv_plotting.py`: plots a `"csv"` output file with the anchors. Set `CSV_PATH` and `ANCHORS` at the top of the script; it needs `pandas` and `matplotlib`.
 
 ### Recordings and the synthetic tag
-Raw anchor packets can be recorded once and replayed without hardware, through the real tag's code and any output:
+Raw anchor packets can be recorded and replayed without hardware, through the real tag's code and any output:
 1. Record with the tag: in `src/main.py`, replace `tag.run()` with `tag.save_runs(n)`. It saves `n` listening windows to `<n>_<frequency>_raw_datas.pkl`, with `LOCALIZATION_FREQUENCY` rounded to an integer in Hz: for example `600_10_raw_datas.pkl` for 60 s at 10 Hz (see the docstring of `src/main.py`).
 2. Replay anywhere with `src/synthetic_main.py`, which runs a `SyntheticTag` (`src/tdoa3_tag_synthetic.py`) instead of the real tag. Set these at the top of the file:
     - `RECORDING_PATH`: the `.pkl` recording.
@@ -82,29 +82,18 @@ Each cycle turns the raw anchor packets into TDoA pairs for the solver (details 
 ## Documentation
 - [Theoretical principles](docs/theoretical_principles.md): TDoA and Bitcraze's TDoA3 algorithm.
 - [Bitcraze protocol](docs/bitcraze_protocol.md): Understanding the anchors' TDoA3 messages.
-- [Code implementation](docs/code_implementation.md): configuration, solver settings, output formats (CSV, dynamic, ROS 2 message, test EKF, replaying recordings), the localization loop and the position uncertainty model.
-- [Calibration](docs/calibration.md): the solver's calibrated parameters and how they were obtained.
+- [Code implementation](docs/code_implementation.md): configuration, solver settings, output formats, the localization loop and the position uncertainty model.
+- [Calibration](docs/calibration.md): the current calibration parameters.
 
 ## Future improvements 
 As of december 2026, these are some potential future improvements that can be made: 
-- More in depth calibration of process/solve parameters: 
-  - alpha, .... TODO 
-  - Huber f scale: raised from 0.7 to 1.0 m in December 2026 (0.4 gave more wild poses on the robot). The comparison used separate drives; replaying one recording (`SyntheticTag`) at each value would confirm it
-- Decide on if adding a warm start with the EKF 
-  - Warm start not used currently as dangerous with noisy positions and doesn't bring enough to make up for it. In future, could add a ROS subscriber to the EKF and use that position as warm start, but don't know if it's worth it, anyways TDOA3 is really destined for in-bounds use!
-  - December 2026 simulation (inside the anchors, per-anchor biases, 0-10% NLOS pairs): starting from a position 20 cm off the truth instead of the centroid gave the same median error and no better 95th percentile. It only removed rare (~0.3%) solves more than 5 m off, which the EKF gate already rejects. The errors come from the measurements, not from convergence. Not worth it for in-bounds use, and it couples the solve to the EKF (an EKF that drifts could pull the UWB along)
-- Currently, processing takes long enough that we miss packets & the real output rate is lower than the set one. Could do either/combinations of: 
+- Processing takes long enough that we miss packets & the real output rate is lower than the set one. Could do either/combinations of: 
   - Keep radio listening during solves to avoid missing packets 
   - Rewrite in C++ for faster compute  
   - Don't use `time.sleep()`, instead check with `time.monotonic()` to keep intervals constant
-- Improve anchor calibration (calibration of solver parameters showed it can be improved, specifically {3,4,8} in A2230 at ETS)  
-  - December 2026, A2230 with anchors 3, 4, 5, 7 and 9 off (NLOS from the machines being moved): a surveyed stationary run (`testing/calibrate_tdoa_sigma.py --true-position`) at (0, 0) showed:
-    - Pairs among anchors 0, 1 and 8 are clean (~5-6 cm noise), but anchor 8 has a steady +0.26 m offset relative to anchor 0: check its surveyed position and antenna delay.
-    - Pairs with anchor 6 are very noisy (0.34-0.51 m) despite LOS, likely reflections off the machines. Anchor 2 is noisy too (0.14-0.48 m, the robot body blocks it).
-    - Anchors 0, 1 and 8 are on the same line (x ≈ -1.47), so x only comes from anchors 6 and 2: 13% of the poses were more than 1 m off, mostly in x.
-    - The biases of the noisy anchors (6, 2) changed between runs (NLOS).
-  - December 11 2026, same point (0, 0), anchors 3, 4, 5 back on (7 and 9 never heard), tag still partly blocked by the robot body, 5 min recording:
-    - The solved position sits at about (-0.26, +0.11) m instead of (0, 0), with a 0.34 / 0.26 m std in x / y.
-    - The pair biases (0.44 m RMS) are mostly a fixed offset per anchor (0.12 m RMS left after fitting one per anchor). Relative offsets: 6 +0.52, 3 +0.39, 4 +0.05, 8 -0.03, 5 -0.07, 2 -0.19, 0 -0.27, 1 -0.40 m. The clean anchors repeat the previous run (8 vs 0: +0.24 vs +0.26 m), so these look like anchor position or antenna delay errors rather than NLOS. A per-anchor correction is possible, but needs a check at a second point.
-    - Anchor 3 is very noisy (~0.5 m pair noise).
-  - Once the anchors are restored and re-surveyed, recalibrate `TDOA_SIGMA_M` and `PAIR_CORRELATION` (see [Calibration](docs/calibration.md)). Until then, the ROS output publishes at least 30 cm std (x1.4 for 3-pair solves), fitted on the December 11 recording, see `src/outputs/ros2_output.py`.
+- Improve anchor calibration (biases were apparent while calibrating the solver parameters, especially anchors {3, 4, 8} in A2230 at ETS).
+  - Stationary testing excluded out-of-range anchors 7 and 9; also the tag was not at its final setup position:
+    - Anchors 0, 1, and 8 were the most consistent (~5-6 cm pair noise). Anchor 8 had a repeatable +0.24 to +0.26 m offset relative to anchor 0, suggesting an anchor-position or antenna-delay error.
+    - Pairs involving anchors 6 and 3 were noisy (about 0.34-0.51 m), while anchor 2 varied with 0.14-0.48 m noise, likely due to the robot body. These anchors also showed run-to-run bias change 
+  - Reposition the tag and possibly recalibrate anchor positions or antenna delays.
+  - Then recalibrate `TDOA_SIGMA_M` and `PAIR_CORRELATION` (see [Calibration](docs/calibration.md)). Until then, the ROS output reports at least 30 cm standard deviation (1.4x for 3-pair solves), based on the December 11 recording in `src/outputs/ros2_output.py`.

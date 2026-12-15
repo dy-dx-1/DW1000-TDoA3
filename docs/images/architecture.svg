@@ -14,7 +14,7 @@
   </defs>
   <rect width="1100" height="640" fill="#FFFFFF"/>
 
-  <text x="30" y="36" class="h1">Architecture overview</text>
+  <text x="30" y="36" class="h1">General overview</text>
 
   <!-- Left column: hardware, entry points, config -->
   <rect x="30" y="76" width="230" height="40" rx="8" fill="#F3F4F6" stroke="#9CA3AF"/>
@@ -24,7 +24,7 @@
 
   <rect x="30" y="140" width="230" height="56" rx="8" fill="#F3F4F6" stroke="#9CA3AF"/>
   <text x="45" y="163" class="b">DW1000 radio</text>
-  <text x="45" y="183" class="s"><tspan class="m">dw1000_spi</tspan> package, over SPI</text>
+  <text x="45" y="183" class="s"><tspan class="m">dw1000_spi</tspan> package</text>
 
   <rect x="30" y="236" width="230" height="94" rx="8" fill="#FFFFFF" stroke="#6B7280"/>
   <text x="45" y="259" class="b m">src/main.py</text>
@@ -44,7 +44,7 @@
   <text x="45" y="493" class="b m">src/config.py</text>
   <text x="45" y="511" class="s">Settings read by every module:</text>
   <text x="45" y="531" class="t m" font-size="12">TAG_ID, SPI_BUS, SPI_CS</text>
-  <text x="45" y="549" class="t m" font-size="12">ANCHORS <tspan class="s" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">(positions)</tspan></text>
+  <text x="45" y="549" class="t m" font-size="12">ANCHORS <tspan class="s" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"></tspan></text>
   <text x="45" y="567" class="t m" font-size="12">SOLVER</text>
   <text x="45" y="585" class="t m" font-size="12">LOCALIZATION_FREQUENCY</text>
   <text x="45" y="603" class="t m" font-size="12">OUTPUTS, ROS2</text>
