@@ -42,8 +42,9 @@ class CycleUpdate:
     Summary of one localization loop iteration. Generated every cycle, even when no pose could be solved.
 
     ATTRIBUTES:
-    - stamp_ns:        Host wall time of the cycle (taken right after the solve), in the time.time_ns() domain.
-                       Also the pose's timestamp; not using packet receive times as it adds unneeded complexity
+    - stamp_ns:        Host wall time at the middle of the cycle's listening window, in the time.time_ns() domain.
+                       Also the pose's timestamp: the average receive time of its packets, without the complexity
+                       of converting each packet's receive time
     - n_known_anchors: Number of anchors with a known position
     - n_aggregated:    Number of anchors in the aggregated data
     - n_pairs:         Number of TDOA pairs computed

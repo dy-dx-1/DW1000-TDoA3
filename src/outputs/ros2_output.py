@@ -47,7 +47,7 @@ def build_covariance_array(pose:TDOA3_Pose, n_pairs:int)->list[float]:
 
 class Ros2OutputController(OutputController):
     """
-    Publishes every solved pose on ROS2["topic"], in ROS2["frame_id"], stamped with the cycle's solve time.
+    Publishes every solved pose on ROS2["topic"], in ROS2["frame_id"], stamped at the middle of the cycle's listening window.
     Positions are in meters (ROS convention), regardless of UNITS and DECIMALS. Orientation is not measured.
     Cycles without a pose publish nothing; a message is printed when publishing stops and when it resumes.
     """

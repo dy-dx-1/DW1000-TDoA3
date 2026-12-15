@@ -174,14 +174,18 @@ class TDOA3_Tag:
         The loop ends when listen() returns None (only a synthetic tag runs out of data).
         Output controllers are closed (flushing any buffered data) when the context manager exits.
 
-        Poses are stamped with the host wall time at which they are solved, not the time the packets were received.
+        Poses are stamped with the host wall time at the middle of their listening window, where the packets they are
+        solved from were received on average. They are published after the window and the solve, so they arrive late by
+        about half a window plus processing time.
         """
-        print(f"[INFO] Poses are stamped at solve time and published at the end of each {RECORDING_DURATION*1000:.0f} ms "
-              f"listening window (LOCALIZATION_FREQUENCY = {LOCALIZATION_FREQUENCY} Hz). "
-              f"A pose can describe where the tag was up to ~{RECORDING_DURATION*1000:.0f} ms (plus processing time) before its stamp.")
+        print(f"[INFO] Poses are stamped at the middle of each {RECORDING_DURATION*1000:.0f} ms listening window "
+              f"(LOCALIZATION_FREQUENCY = {LOCALIZATION_FREQUENCY} Hz) and published after the solve, "
+              f"~{RECORDING_DURATION*500:.0f} ms (plus processing time) after their stamp.")
         while True:
             # Gathering anchor data
+            window_start_ns = time.time_ns()
             raw_data = self.listen()
+            window_end_ns = time.time_ns()
             if raw_data is None:
                 return # only synthetic tag returns None when it's out of data 
             # Parsing & organizing raw data into an organized format
@@ -192,7 +196,7 @@ class TDOA3_Tag:
             # Calculating position
             pose = self.multilaterate(tdoa_anchor_data, ref_anchor=ref_anchor)
             update = CycleUpdate(
-                stamp_ns=time.time_ns(),
+                stamp_ns=(window_start_ns + window_end_ns) // 2,
                 n_known_anchors=len(self.anchors),
                 n_aggregated=len(aggregated_data),
                 n_pairs=len(tdoa_anchor_data),
