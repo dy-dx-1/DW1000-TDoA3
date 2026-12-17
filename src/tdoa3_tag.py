@@ -132,7 +132,7 @@ class TDOA3_Tag:
         from dw1000_spi import DW1000
         # These parameters match the default TDOA3 antenna configuration of the Bitcraze Loco Positioning Nodes 
         # The init and full SPI speed are safe parameters for running on an NVIDIA Jetson Nano 
-        return DW1000(bus=bus, cs=cs, init_SPI_speed=1_000_000, full_SPI_speed=1_000_000, channel=2, PRF=64, bitrate=6, preamble_length=128, preamble_code=9, smart_tx_power=True, tx_power_settings=None)
+        return DW1000(bus=bus, cs=cs, init_SPI_speed=1_000_000, full_SPI_speed=8_000_000, channel=2, PRF=64, bitrate=6, preamble_length=128, preamble_code=9, smart_tx_power=True, tx_power_settings=None)
 
     def update_ref_TOFs(self): 
         """
