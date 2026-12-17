@@ -132,7 +132,7 @@ class TDOA3_Tag:
         from dw1000_spi import DW1000
         # These parameters match the default TDOA3 antenna configuration of the Bitcraze Loco Positioning Nodes 
         # The init and full SPI speed are safe parameters for running on an NVIDIA Jetson Nano 
-        return DW1000(bus=bus, cs=cs, init_SPI_speed=1_000_000, full_SPI_speed=10_000_000, channel=2, PRF=64, bitrate=6, preamble_length=128, preamble_code=9, smart_tx_power=True, tx_power_settings=None)
+        return DW1000(bus=bus, cs=cs, init_SPI_speed=1_000_000, full_SPI_speed=1_000_000, channel=2, PRF=64, bitrate=6, preamble_length=128, preamble_code=9, smart_tx_power=True, tx_power_settings=None)
 
     def update_ref_TOFs(self): 
         """
@@ -246,7 +246,12 @@ class TDOA3_Tag:
         """
         self.fresh_anchors = set()
         for pkt, rx in data:
-            interpreted_msg = self.interpret_anchor_msg(pkt)
+            try: 
+                interpreted_msg = self.interpret_anchor_msg(pkt)
+            except IndexError: 
+                interpreted_msg = None 
+                print(f"[WARNING] GOT A MALFORMED TDOA3 PACKET - CHECK YOUR ENVIRONMENT / SPI SPEEDS!. PACKET: ")
+                print(pkt)
             if interpreted_msg is None:
                 continue
             anchor_id, seq, tx_ts, remote_anchors, anchor_pos = interpreted_msg
