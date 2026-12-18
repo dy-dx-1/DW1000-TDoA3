@@ -92,12 +92,26 @@ As of december 2026, these are some potential future improvements that can be ma
   - Rewrite in C++ for faster compute  
   - Don't use `time.sleep()`, instead check with `time.monotonic()` to keep intervals constant
 - Improve anchor calibration (biases were apparent while calibrating the solver parameters, especially anchors {3, 4, 8} in A2230 at ETS).
-  - Stationary testing excluded out-of-range anchors 7 and 9; also the tag was not at its final setup position:
+  - Initial stationary testing excluded anchors 7 and 9; also the tag was not at its final setup position:
     - Anchors 0, 1, and 8 were the most consistent (~5-6 cm pair noise). Anchor 8 had a repeatable +0.24 to +0.26 m offset relative to anchor 0, suggesting an anchor-position or antenna-delay error.
     - Pairs involving anchors 6 and 3 were noisy (about 0.34-0.51 m), while anchor 2 varied with 0.14-0.48 m noise, likely due to the robot body. These anchors also showed run-to-run bias change 
-  - Reposition the tag and possibly recalibrate anchor positions or antenna delays.
   - Then recalibrate `TDOA_SIGMA_M` and `PAIR_CORRELATION` (see [Calibration](docs/calibration.md)). Until then, the ROS output reports at least 30 cm standard deviation (1.4x for 3-pair solves), based on the December 11 recording in `src/outputs/ros2_output.py`.
 - Estimator improvements from the [Bitcraze Loco Positioning System](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/functional-areas/loco-positioning-system/kalman_measurement_models/). Both are secondary to better anchor calibration, and both would need a different estimator than the Doody's ROS EKF:
   - **Tightly coupled EKF:** the Crazyflie's EKF adds each TDoA pair to the estimate as its own scalar update, instead of first solving a position and fusing that pose like we do with `robot_localization`. This uses the measurements better and removes our minimum pair requirement (`MIN_PAIRS` in `src/solver.py`), since even a single pair updates the estimate. `robot_localization` only accepts poses, twists, odometry and IMU messages, so this would need our own EKF.
   - **Robust M-estimation (iteratively reweighted least squares):** inside that EKF, Bitcraze can optionally reweight each measurement during the update (Geman-McClure cost), which lowers the trust in outliers dynamically. Our solver already damps outlier pairs with a Huber loss, but its scale had almost no effect on our results (see [the December 11 recording](docs/calibration_notes/DEC11_STATIONARY_RECORDING.md)).
 - Evaluate if removing alpha guards in `tdoa3_tag.py`: they add conditional checks that have never triggered through my testing. I'm still debating wether to keep them. 
+
+## Outstanding items before deployment 
+Initial deployment in Winter 2027 was postponed due to the SPI connection being too instable with the cable length needed on the doodys. In the future, the plan is to use a raspberry pi zero as direct SPI interface to the tags, and then relay either the solved positions or the TDOA pairs to the jetson through a more robust protocol like I2C. The latter would also allow for a custom tightly coupled EKF. 
+
+When the new set up is in place, the following items are left to do as they depend on it: 
+- Measure and fix `antenna_height` param in config 
+- Update all anchors firmware
+- Recalibrate anchor positions
+- Rerun stationary calibration for all params & recheck for anchor biases  
+	-  Refit `TDOA_SIGMA_M`, `PAIR_CORRELATION`, the covariance floor (`MIN_VARIANCE_M2`) and `LOW_REDUNDANCY_INFLATION` using NEES
+	- Then update documentation to match conclusions (params calibrated, biases still apparent?)
+- EKF tuning 
+- Qualitatively determine max localization frequency at slow and high speeds 
+- Individually run each tag (at the same positions) to confirm if they all have same perf or hardware dependent
+	- Careful with conditions: no people in corridor, LOS, check for outliers (use filter?)
